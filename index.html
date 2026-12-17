@@ -608,7 +608,7 @@ async function wizAct(a,t){wizRead();const msg=t2=>{const n=$('#wzMsg');if(n)n.t
   const caps=W.caps.filter(c=>c.name.trim()).map(c=>({name:c.name.trim(),amount:toNum(c.amount)>0?toNum(c.amount):0}));
   const P=ms=>({months:ms,items:base.map(i=>({id:uid(),...i,months:[...ms]})),caps:caps.map(c=>({id:uid(),...c}))});
   const body={periods:{[y]:P(ms1),[y+1]:P(ALLM)},goal:0,created:today(),open:{ym:W.ym,amount:String(toNum(W.amt)||0),sav:String(toNum(W.sav)||0),savNote:''},reviewed:K(y,m)};
-  t.disabled=true;try{await write('cfg/main',()=>db.doc('cfg/main').set(body));W=null;S.y=y;S.m=m;toast('جاهز! ميزانيتك صارت مضبوطة')}catch(_){t.disabled=false}}}
+  t.disabled=true;try{await write('cfg/main',()=>db.doc('cfg/main').set(body));W=null;S.y=y;S.m=m;window.scrollTo(0,0);toast('جاهز! ميزانيتك صارت مضبوطة')}catch(_){t.disabled=false}}}
 
 /* ---------- events ---------- */
 let SVY='all';try{localStorage.removeItem('mz_sy')}catch(_){}
