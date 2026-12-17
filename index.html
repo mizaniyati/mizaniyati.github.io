@@ -719,7 +719,7 @@ $('#auF').onsubmit=async e=>{e.preventDefault();if(!auth){$('#auMsg').textConten
  go.disabled=true;
  try{if(auMode==='in')await (ss.set('mz_pw','1'),F.signInWithEmailAndPassword(auth,em,pw));
   else if(auMode==='up'){ss.set('mz_pw','1');const c=await F.createUserWithEmailAndPassword(auth,em,pw);const nm=$('#auName').value.trim();if(nm)try{await F.updateProfile(c.user,{displayName:nm});user=auth.currentUser||user;if(user&&!user.displayName)user={...user,displayName:nm};render()}catch(_){}}
-  else{await (auth.languageCode=LANG,F.sendPasswordResetEmail)(auth,em);msg.className='ok';msg.textContent='أرسلنا رابط الاسترجاع إلى بريدك. افحص البريد غير المرغوب أيضاً.'}
+  else{await (auth.languageCode=LANG,F.sendPasswordResetEmail)(auth,em,{url:location.origin+location.pathname});msg.className='ok';msg.textContent='أرسلنا رابط الاسترجاع إلى بريدك. افحص البريد غير المرغوب أيضاً.'}
  }catch(x){msg.textContent=AUERR[x?.code]||'حدث خطأ. أعد المحاولة.'}finally{go.disabled=false}};
 function myName(){const n=cfg?.names||{};return n[LANG]||n[LANG==='en'?'ar':'en']||user?.displayName||''}
 
@@ -739,7 +739,7 @@ async function npSubmit(){const p=$('#auPass').value,p2=$('#auPass2').value;$('#
  catch(x){if(x?.code==='auth/expired-action-code'||x?.code==='auth/invalid-action-code')rpBad();else $('#auMsg').textContent=AUERR[x?.code]||'حدث خطأ. أعد المحاولة.'}finally{go.disabled=false}}
 
 
-const BUILD='20261217164632';
+const BUILD='20261217164912';
 let updShown=false;
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).build;if(!v||v===BUILD)return;
  const busy=!!form||dirty||lookDirty||!!W||!$('#auth').hidden&&($('#auEmail').value||$('#auPass').value);
@@ -779,7 +779,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,a')
  if(d.act==='savename'){nmEdit=false;const ar=$('#nmAr').value.trim(),en=$('#nmEn').value.trim();try{await write('cfg/main',()=>db.doc('cfg/main').update({names:{ar,en}}));try{await F.updateProfile(auth.currentUser,{displayName:(LANG==='en'?en:ar)||ar||en})}catch(_){}toast('تم حفظ الاسم')}catch(_){}return}
  if(d.act==='lang'){setLang(LANG==='en'?'ar':'en');return}
  if(d.act==='signout'){if(await ask('تسجيل الخروج من هذا الجهاز؟','خروج'))await signOutNow();return}
- if(d.act==='pwreset'){try{await (auth.languageCode=LANG,F.sendPasswordResetEmail)(auth,user.email);toast('أرسلنا رابط تغيير كلمة السر إلى بريدك')}catch(_){toast('تعذّر الإرسال. أعد المحاولة.')}return}
+ if(d.act==='pwreset'){try{await (auth.languageCode=LANG,F.sendPasswordResetEmail)(auth,user.email,{url:location.origin+location.pathname});toast('أرسلنا رابط تغيير كلمة السر إلى بريدك')}catch(_){toast('تعذّر الإرسال. أعد المحاولة.')}return}
  if(d.act==='delacc'){await deleteAccount();return}
  if(d.w){await wizAct(d.w,t);return}
  if(t.id==='mk'){const y=new Date().getFullYear();await write('cfg/main',()=>db.doc('cfg/main').set({periods:{[y]:{months:ALLM,items:[],caps:[]}},goal:0,jam:{}}));return}
