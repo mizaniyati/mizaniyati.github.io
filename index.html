@@ -901,7 +901,7 @@ $('#auF').onsubmit=async e=>{e.preventDefault();if(!auth){$('#auMsg').textConten
 function myName(){const n=cfg?.names||{};return n[LANG]||n[LANG==='en'?'ar':'en']||user?.displayName||''}
 
 let RP=null;
-try{const q=new URLSearchParams(location.search),md=q.get('mode');if((md==='resetPassword'||md==='verifyEmail')&&q.get('oobCode')){RP={code:q.get('oobCode'),mode:md==='verifyEmail'?'verify':'reset'};let l=q.get('vl')||q.get('rl')||'';if(!l)try{const cu=new URL(q.get('continueUrl')||'',location.href).searchParams;l=cu.get('vl')||cu.get('rl')||''}catch(_){}if(l!=='en'&&l!=='ar')l=q.get('lang')||'';if(l==='en'||l==='ar'){if(l!==LANG){LANG=l;applyLang()}}}}catch(_){}
+try{let q=new URLSearchParams(location.search.replace(/&amp;/g,'&'));if(!q.get('oobCode')&&q.get('link')){try{const lu=new URL(decodeURIComponent(location.search.slice(location.search.indexOf('link=')+5)).replace(/&amp;/g,'&'));if(lu.searchParams.get('oobCode'))q=lu.searchParams}catch(_){}}const md=q.get('mode');if((md==='resetPassword'||md==='verifyEmail')&&q.get('oobCode')){RP={code:q.get('oobCode'),mode:md==='verifyEmail'?'verify':'reset'};let l=q.get('vl')||q.get('rl')||'';if(!l)try{const cu=new URL(q.get('continueUrl')||'',location.href).searchParams;l=cu.get('vl')||cu.get('rl')||''}catch(_){}if(l!=='en'&&l!=='ar')l=q.get('lang')||'';if(l==='en'||l==='ar'){if(l!==LANG){LANG=l;applyLang()}}}}catch(_){}
 function npDone(ok,title,text,btn,fn){$('#auF').hidden=true;$('#auForgot').hidden=true;$('.auSw').hidden=true;const d=$('#auDone');d.hidden=false;$('#auDk').className='dk'+(ok?'':' bad');$('#auDk').innerHTML=ok?'<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':'<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round"><path d="M12 7v6M12 17h.01"/></svg>';$('#auDt').textContent=title;$('#auDp').textContent=text;$('#auDb').textContent=btn;$('#auDb').onclick=fn}
 function rpEnd(){RP=null;try{history.replaceState(null,'',location.pathname+'#home')}catch(_){}}
 
@@ -923,7 +923,7 @@ async function npSubmit(){const p=$('#auPass').value,p2=$('#auPass2').value;$('#
 
 async function clearLocal(){try{await F.terminate(fs);await F.clearIndexedDbPersistence(fs)}catch(_){}}
 
-const BUILD='20261219135217';
+const BUILD='20261219141528';
 let updShown=false;
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).build;if(!v||v===BUILD)return;
  const busy=!!form||dirty||lookDirty||!!W||!$('#auth').hidden&&($('#auEmail').value||$('#auPass').value);
