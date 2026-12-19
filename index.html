@@ -332,6 +332,9 @@ const ALLM=[1,2,3,4,5,6,7,8,9,10,11,12];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const K=(y,m)=>`${y}-${String(m).padStart(2,'0')}`;
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const enDig=v=>String(v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g,'.');
+document.addEventListener('input',ev=>{const t=ev.target;if(!t||t.tagName!=='INPUT')return;const im=t.getAttribute('inputmode');if(im!=='decimal'&&im!=='numeric'&&t.type!=='number')return;
+ const v=t.value,n=enDig(v);if(n===v)return;let p=null;try{p=t.selectionStart}catch(_){}t.value=n;try{if(p!=null)t.setSelectionRange(p,p)}catch(_){}},true);
 const toNum=s=>{s=String(s??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٫٬,،]/g,'.').replace(/[^\d.\-]/g,'');const p=s.indexOf('.');if(p>=0)s=s.slice(0,p+1)+s.slice(p+1).replace(/\./g,'');const n=parseFloat(s);return isFinite(n)?Math.round(n*1000)/1000:NaN};
 const DAYS=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const p2=n=>String(n).padStart(2,'0');
@@ -945,7 +948,7 @@ async function npSubmit(){const p=$('#auPass').value,p2=$('#auPass2').value;$('#
 
 async function clearLocal(){try{await F.terminate(fs);await F.clearIndexedDbPersistence(fs)}catch(_){}}
 
-const BUILD='20261219182545';
+const BUILD='20261219211710';
 let updShown=false;
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).build;if(!v||v===BUILD)return;
  const busy=!!form||dirty||lookDirty||!!W||!$('#auth').hidden&&($('#auEmail').value||$('#auPass').value);
