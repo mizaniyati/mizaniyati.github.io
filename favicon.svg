@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="wlbgR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1fc49a"/><stop offset=".5" stop-color="#0e8a6a"/><stop offset="1" stop-color="#05372b"/></linearGradient>
+<radialGradient id="wlglow" cx="50%" cy="48%" r="50%"><stop offset="0" stop-color="#000" stop-opacity=".28"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+<radialGradient id="wlface" cx="42%" cy="35%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e9f0ed"/></radialGradient>
+<radialGradient id="wlfaceD" cx="42%" cy="32%" r="80%"><stop offset="0" stop-color="#16493c"/><stop offset="1" stop-color="#071f19"/></radialGradient>
+<linearGradient id="wlgold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe394"/><stop offset="1" stop-color="#d9982f"/></linearGradient>
+<linearGradient id="wlgoldD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9ae45"/><stop offset="1" stop-color="#a86b10"/></linearGradient>
+<linearGradient id="wlprog" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#7fe0c4"/><stop offset="1" stop-color="#14a483"/></linearGradient>
+<filter id="wlsh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#021e17" flood-opacity=".55"/></filter>
+<clipPath id="wlic"><rect width="512" height="512" rx="114"/></clipPath><linearGradient id="wlwal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e4ece9"/></linearGradient>
+<linearGradient id="wlwalB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d5e2dd"/><stop offset="1" stop-color="#b9cbc4"/></linearGradient>
+<linearGradient id="wlflap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#edf3f1"/></linearGradient><linearGradient id="wltan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c98a52"/><stop offset="1" stop-color="#9a5f2c"/></linearGradient>
+<linearGradient id="wltanD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5326"/><stop offset="1" stop-color="#6e3f1a"/></linearGradient>
+<linearGradient id="wltanF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d79b62"/><stop offset="1" stop-color="#a96a33"/></linearGradient>
+<linearGradient id="wliv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e3ebe8"/></linearGradient>
+<linearGradient id="wlivD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cbd9d4"/><stop offset="1" stop-color="#b1c4bd"/></linearGradient>
+<linearGradient id="wlivF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eef3f1"/></linearGradient>
+<linearGradient id="wlnote" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7fd6b8"/><stop offset="1" stop-color="#4fbf9b"/></linearGradient></defs><g clip-path="url(#wlic)"><rect width="512" height="512" fill="url(#wlbgR)"/><rect width="512" height="512" fill="url(#wlglow)"/></g><g filter="url(#wlsh)">
+<path d="M96 200C96 176 114 160 138 160H374C398 160 416 176 416 200V214H96Z" fill="url(#wltanD)"/>
+<g transform="rotate(-7 220 170)"><rect x="128" y="112" width="196" height="96" rx="12" fill="url(#wlnote)"/><circle cx="226" cy="160" r="22" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="5"/><rect x="140" y="124" width="172" height="72" rx="8" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="3"/></g>
+<g transform="rotate(4 300 160)"><rect x="236" y="120" width="160" height="104" rx="14" fill="url(#wlgold)"/><rect x="236" y="142" width="160" height="16" fill="#c98a24" opacity=".55"/><rect x="254" y="178" width="34" height="24" rx="5" fill="#fff" opacity=".55"/></g>
+<rect x="80" y="196" width="352" height="220" rx="40" fill="url(#wltan)"/>
+<rect x="96" y="212" width="320" height="188" rx="28" fill="none" stroke="#f3d3ae" stroke-width="3" stroke-dasharray="8 7" opacity=".7"/>
+<path d="M330 232H432V380H330A74 74 0 0 1 330 232Z" fill="url(#wltanF)"/>
+<path d="M330 244H420V368H330A62 62 0 0 1 330 244Z" fill="none" stroke="#f3d3ae" stroke-width="3" stroke-dasharray="8 7" opacity=".7"/>
+<circle cx="322" cy="306" r="17" fill="url(#wlgold)"/><circle cx="322" cy="306" r="8" fill="#fff" opacity=".55"/>
+</g><rect x="1.5" y="1.5" width="509" height="509" rx="112.5" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="3"/></svg>
