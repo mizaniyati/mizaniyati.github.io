@@ -395,7 +395,21 @@ function draw(){chC=null;const v=$('#view');if(err||(cfgOk&&secOk))bootDone();
  $('#ms').hidden=!hasM;if(hasM){$('#mLbl').textContent=ml(S.y,S.m)+' ▾';const L=allYM(),i=L.findIndex(([y,m])=>y===S.y&&m===S.m);$('#mPrev').disabled=false;$('#mNext').disabled=false}
  document.querySelectorAll('#nav a[data-r]').forEach(a=>a.toggleAttribute('aria-current',a.dataset.r===r||(a.dataset.r==='more'&&['year','savings','jamiya','prefs','backup','sec','look','account','privacy','terms','feedback'].includes(r)&&!(r==='savings'&&document.body.classList.contains('nofx')))));
  if(S.y==null&&r!=='prefs'&&r!=='backup'){v.innerHTML='<section class="card"><p>لا توجد أشهر في الإعدادات. أضف سنة من الإعدادات.</p><a class="lnk" href="#prefs">الإعدادات<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round"><path d="M15 5l-7 7 7 7"/></svg></a></section>';return}
- const ae=document.activeElement,aid=ae?.id;v.innerHTML=V[r]();if(aid==='q'){const q=$('#q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
+ const ae=document.activeElement,aid=ae?.id;v.innerHTML=V[r]();motion(r,v);if(aid==='q'){const q=$('#q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
+/* ---------- motion: first view of Home / Year only ---------- */
+const MOT={},MD=1000;
+const calmM=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(_){return true}};
+function motion(r,v){v.classList.remove('mo');if(r!=='home'&&r!=='year')return;if(calmM())return;
+ const now=performance.now();if(MOT[r]==null)MOT[r]=now;const t0=MOT[r],el=now-t0;if(el>=MD+600)return;
+ v.classList.add('mo');v.style.setProperty('--el',(-Math.round(el))+'ms');
+ clearTimeout(motion.t);motion.t=setTimeout(()=>v.classList.remove('mo'),MD+700-el);
+ if(r!=='home')return;
+ v.querySelectorAll('#hBal .num,.tlv .num,.hring b.num').forEach(e=>{const txt=e.textContent,pct=/%$/.test(txt),raw=txt.replace(/[,%\s]/g,''),fin=parseFloat(raw);if(!isFinite(fin)||fin===0)return;
+  const dec=(raw.split('.')[1]||'').length,big=e.closest('.big'),neg=!!big&&big.classList.contains('neg'),ring=pct?e.closest('.hring'):null;if(neg)big.classList.remove('neg');
+  const f=t=>{if(!e.isConnected)return;const k=Math.min(1,Math.max(0,(t-t0)/MD)),q=1-Math.pow(1-k,3);
+   if(k>=1){e.textContent=txt;if(neg)big.classList.add('neg');if(ring)ring.style.setProperty('--p',fin);return}
+   const x=fin*q;e.textContent=pct?Math.round(x)+'%':nf.format(+x.toFixed(dec));if(ring)ring.style.setProperty('--p',x);requestAnimationFrame(f)};
+  f(performance.now())})}
 
 /* ---------- form ---------- */
 function openForm(o){try{const c=curOf(cfg);const n=$('#fCu');n.textContent=c.sym;n.toggleAttribute('data-notr',c.code==='OTHER');if(c.code!=='OTHER'&&LANG==='en'&&EN[c.sym])n.textContent=EN[c.sym]}catch(_){}form={id:null,k:'exp',amount:'',cat:'',y:S.y,m:S.m,note:'',wd:false,...o};$('#sheet').hidden=false;fillForm();setTimeout(()=>$('#fAmt').focus(),50)}
@@ -710,7 +724,7 @@ async function npSubmit(){const p=$('#auPass').value,p2=$('#auPass2').value;$('#
 
 async function clearLocal(){try{await F.terminate(fs);await F.clearIndexedDbPersistence(fs)}catch(_){}}
 
-const BUILD='20261223005342';
+const BUILD='20261223015559';
 let updShown=false;
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).build;if(!v||v===BUILD)return;
  const busy=!!form||dirty||lookDirty||!!W||!$('#auth').hidden&&($('#auEmail').value||$('#auPass').value);
