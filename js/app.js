@@ -533,7 +533,7 @@ function verGate(){const en=LANG==='en',em=esc(user?.email||'');
  return `<section class="card vgate" data-notr><span class="vgi" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/></svg></span>
  <h2>${en?'Confirm your email to continue':'أكّد بريدك الإلكتروني للمتابعة'}</h2>
  ${vFail?`<p class="vgf" role="alert">${en?"The message couldn't be sent to":'تعذّر إرسال الرسالة إلى'} <bdi dir="ltr"><b>${em}</b></bdi>. ${en?'Tap “Resend the link” to try again.':'اضغط «إعادة إرسال الرابط» للمحاولة مرة أخرى.'}</p>`:`<p>${en?'We sent a confirmation link to':'أرسلنا رابط التأكيد إلى'} <bdi dir="ltr"><b>${em}</b></bdi>.</p>`}
- <p class="mut">${en?'Open the email from “ميزانيتي · Mizaniyati” and tap the link. Not in your inbox? Look in the spam folder and mark it “Not spam”.':'افتح رسالة «ميزانيتي · Mizaniyati» واضغط الرابط فيها. لم تجدها؟ ابحث في البريد غير المرغوب واختر «ليس غير مرغوب».'}</p>
+ <p class="mut">${en?'Open the email from “ميزانيتي · Mizaniyati” and tap the link. If a Google page opens, tap the button on it, then come back here. Not in your inbox? Look in the spam folder and mark it “Not spam”.':'افتح رسالة «ميزانيتي · Mizaniyati» واضغط الرابط فيها. ستفتح صفحة من Google بالإنجليزية، اضغط الزر الموجود فيها ثم ارجع إلى هنا. لم تجد الرسالة؟ ابحث في البريد غير المرغوب واختر «ليس غير مرغوب».'}</p>
  <div class="vga"><button class="btn p" data-act="vchk">${en?'I’ve confirmed':'أكّدته'}</button><button class="btn" data-act="vres">${en?'Resend the link':'إعادة إرسال الرابط'}</button></div>
  <button class="lnk vgo" data-act="signout">${en?'Use a different email':'استخدام بريد آخر'}</button></section>`}
 setInterval(()=>{if(user&&!user.emailVerified&&!document.hidden)verRefresh()},8000);
@@ -808,7 +808,7 @@ $('#auF').onsubmit=async e=>{e.preventDefault();if(!auth){$('#auMsg').textConten
  try{if(auMode==='in')await (ss.set('mz_pw','1'),F.signInWithEmailAndPassword(auth,em,pw));
   else if(auMode==='up'){ss.set('mz_pw','1');signing=true;const nm=$('#auName').value.trim();const c=await F.createUserWithEmailAndPassword(auth,em,pw);if(nm)try{await F.updateProfile(c.user,{displayName:nm});user=auth.currentUser||user;if(user&&!user.displayName)user={...user,displayName:nm};render()}catch(_){}
    try{await sendVer()}catch(_){}render()}
-  else{await (auth.languageCode=LANG,F.sendPasswordResetEmail)(auth,em,{url:location.origin+location.pathname+'?rl='+LANG});msg.className='ok';msg.textContent='أرسلنا رابط الاسترجاع إلى بريدك. افحص البريد غير المرغوب أيضاً.'}
+  else{await (auth.languageCode=LANG,F.sendPasswordResetEmail)(auth,em,{url:location.origin+location.pathname+'?rl='+LANG,handleCodeInApp:true});msg.className='ok';msg.textContent='أرسلنا رابط الاسترجاع إلى بريدك. افحص البريد غير المرغوب أيضاً.'}
  }catch(x){msg.textContent=AUERR[x?.code]||'حدث خطأ. أعد المحاولة.'}finally{go.disabled=false;signing=false}};
 function myName(){const n=cfg?.names||{};return n[LANG]||n[LANG==='en'?'ar':'en']||user?.displayName||''}
 
@@ -852,7 +852,7 @@ async function npSubmit(){const p=$('#auPass').value,p2=$('#auPass2').value;$('#
 
 async function clearLocal(){try{await F.terminate(fs);await F.clearIndexedDbPersistence(fs)}catch(_){}}
 
-const BUILD='20261223180208';
+const BUILD='20261223181250';
 let updShown=false;
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).build;if(!v||v===BUILD)return;
  const busy=!!form||dirty||lookDirty||!!W||!$('#auth').hidden&&($('#auEmail').value||$('#auPass').value);
@@ -921,7 +921,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,a')
   edOpen=null;edJ=null;try{await saveJams(list);toast('تم حفظ إعدادات الجمعية')}catch(_){}render();return}
  if(d.act==='lang'){setLang(LANG==='en'?'ar':'en');return}
  if(d.act==='signout'){if(await ask('تسجيل الخروج من هذا الجهاز؟','خروج'))await signOutNow();return}
- if(d.act==='pwreset'){try{await (auth.languageCode=LANG,F.sendPasswordResetEmail)(auth,user.email,{url:location.origin+location.pathname+'?rl='+LANG});toast('أرسلنا رابط تغيير كلمة السر إلى بريدك')}catch(_){toast('تعذّر الإرسال. أعد المحاولة.')}return}
+ if(d.act==='pwreset'){try{await (auth.languageCode=LANG,F.sendPasswordResetEmail)(auth,user.email,{url:location.origin+location.pathname+'?rl='+LANG,handleCodeInApp:true});toast('أرسلنا رابط تغيير كلمة السر إلى بريدك')}catch(_){toast('تعذّر الإرسال. أعد المحاولة.')}return}
  if(d.act==='delacc'){await deleteAccount();return}
  if(d.w){await wizAct(d.w,t);return}
  if(t.id==='mk'){const y=new Date().getFullYear();await write('cfg/main',()=>db.doc('cfg/main').set({periods:{[y]:{months:ALLM,items:[],caps:[]}},goal:0,jam:{}}));return}
