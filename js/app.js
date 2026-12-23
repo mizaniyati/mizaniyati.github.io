@@ -394,7 +394,7 @@ function draw(){chC=null;const v=$('#view');if(err||(cfgOk&&secOk))bootDone();
  $('#lock').hidden=true;
  document.body.classList.toggle('setup',!cfg);if(!cfg){v.innerHTML=S.route==='account'?V.account():wizHTML();$('#ms').hidden=true;return}
  autoYear();pickYM();document.body.classList.toggle('nofx',!anyFx());const r=S.route;$('#back').hidden=['home','fixed','log','more'].includes(r);const hasM=['home','fixed','log'].includes(r)&&S.y!=null;
- $('#ms').hidden=!hasM;if(hasM){$('#mLbl').textContent=ml(S.y,S.m)+' ▾';const L=allYM(),i=L.findIndex(([y,m])=>y===S.y&&m===S.m);$('#mPrev').disabled=false;$('#mNext').disabled=false}
+ $('#ms').hidden=!hasM;if(hasM){$('#mLbl').innerHTML=(LANG==='en'?(()=>{try{return new Intl.DateTimeFormat('en-US',{month:'short',year:'numeric'}).format(new Date(S.y,S.m-1,1))}catch(_){return ml(S.y,S.m)}})():`<span class="mw">شهر </span>${S.m} · ${S.y}`)+' ▾';const L=allYM(),i=L.findIndex(([y,m])=>y===S.y&&m===S.m);$('#mPrev').disabled=false;$('#mNext').disabled=false}
  document.querySelectorAll('#nav a[data-r]').forEach(a=>a.toggleAttribute('aria-current',a.dataset.r===r||(a.dataset.r==='more'&&['year','savings','jamiya','prefs','backup','sec','look','account','privacy','terms','feedback','quick'].includes(r)&&!(r==='savings'&&document.body.classList.contains('nofx')))));
  if(S.y==null&&r!=='prefs'&&r!=='backup'){v.innerHTML='<section class="card"><p>لا توجد أشهر في الإعدادات. أضف سنة من الإعدادات.</p><a class="lnk" href="#prefs">الإعدادات<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round"><path d="M15 5l-7 7 7 7"/></svg></a></section>';return}
  const ae=document.activeElement,aid=ae?.id;v.innerHTML=V[r]();motion(r,v);if(aid==='q'){const q=$('#q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
@@ -832,7 +832,7 @@ async function npSubmit(){const p=$('#auPass').value,p2=$('#auPass2').value;$('#
 
 async function clearLocal(){try{await F.terminate(fs);await F.clearIndexedDbPersistence(fs)}catch(_){}}
 
-const BUILD='20261223111148';
+const BUILD='20261223114958';
 let updShown=false;
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).build;if(!v||v===BUILD)return;
  const busy=!!form||dirty||lookDirty||!!W||!$('#auth').hidden&&($('#auEmail').value||$('#auPass').value);
