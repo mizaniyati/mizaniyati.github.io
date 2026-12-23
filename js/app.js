@@ -389,7 +389,7 @@ V.prefs=()=>{if(!D)D=structuredClone(cfg);const ys=Object.keys(D.periods).map(Nu
 
 function draw(){chC=null;const v=$('#view');if(err||(cfgOk&&secOk))bootDone();
  if(err){v.innerHTML=`<section class="card"><p>${esc(err)}</p></section>`;return}
- if(user&&!user.emailVerified&&auth?.currentUser?.uid===user.uid&&auth.currentUser.emailVerified)user=auth.currentUser;document.body.classList.toggle('vgate',!!(user&&!user.emailVerified));if(user&&!user.emailVerified){bootDone();$('#lock').hidden=true;$('#ms').hidden=true;v.innerHTML=verGate();return}
+ if(user&&!user.emailVerified&&auth?.currentUser?.uid===user.uid&&auth.currentUser.emailVerified){user=auth.currentUser;goData()}document.body.classList.toggle('vgate',!!(user&&!user.emailVerified));if(user&&!user.emailVerified){bootDone();$('#lock').hidden=true;$('#ms').hidden=true;v.innerHTML=verGate();return}
  if(!cfgOk||!secOk){if(!v.querySelector('.skw'))v.innerHTML='<div class="skw" aria-label="جارٍ تحميل بياناتك" role="status"><div class="sk" style="height:200px;margin-bottom:16px"></div><div class="grid two"><div class="sk" style="height:280px"></div><div class="sk" style="height:280px"></div></div></div>';return}
  if(sec&&locked){v.innerHTML='';$('#ms').hidden=true;showLock();return}
  $('#lock').hidden=true;
@@ -681,7 +681,7 @@ window.addEventListener('error',e=>{if(e?.message)logErr(e.message,String(e.file
 window.addEventListener('unhandledrejection',e=>{const r=e.reason;if(r?.code&&/^(auth\/|permission|unavailable|failed-precondition|cancelled|declined)/.test(String(r.code)))return;logErr(r?.message||String(r),'promise')});
 function netBar(){const b=$('#offb');if(!b)return;const off=!navigator.onLine;b.hidden=!off;b.textContent=LANG==='en'?"You're offline. Your changes are saved on this device and sent when you're back online.":'أنت غير متصل بالإنترنت. تُحفظ تغييراتك على جهازك وتُرسل عند عودة الاتصال.'}
 window.addEventListener('offline',netBar);window.addEventListener('online',()=>{netBar();if(user)toast(LANG==='en'?'Back online':'عاد الاتصال')});
-async function verRefresh(force){try{const cu=auth?.currentUser;if(!cu)return false;if(!cu.emailVerified)await F.reload(cu);if(auth.currentUser?.emailVerified){const was=user&&!user.emailVerified;user=auth.currentUser;if(was)render();return true}}catch(_){}return false}
+async function verRefresh(force){try{const cu=auth?.currentUser;if(!cu)return false;if(!cu.emailVerified)await F.reload(cu);if(auth.currentUser?.emailVerified){const was=user&&!user.emailVerified;user=auth.currentUser;if(was){render();goData()}return true}}catch(_){}return false}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')verRefresh()});
 let nmEdit=false;
 V.account=()=>{const nm=myName(),em=user?.email||'',ini=(nm||em||'?').trim().charAt(0).toUpperCase();
@@ -843,7 +843,7 @@ async function npSubmit(){const p=$('#auPass').value,p2=$('#auPass2').value;$('#
 
 async function clearLocal(){try{await F.terminate(fs);await F.clearIndexedDbPersistence(fs)}catch(_){}}
 
-const BUILD='20261223135545';
+const BUILD='20261223143059';
 let updShown=false;
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).build;if(!v||v===BUILD)return;
  const busy=!!form||dirty||lookDirty||!!W||!$('#auth').hidden&&($('#auEmail').value||$('#auPass').value);
@@ -1036,12 +1036,17 @@ async function start(h){route();
   try{fs=Fs.initializeFirestore(app,{ignoreUndefinedProperties:true,localCache:Fs.persistentLocalCache({tabManager:Fs.persistentMultipleTabManager()})})}catch(_){fs=Fs.initializeFirestore(app,{ignoreUndefinedProperties:true})}
  }catch(e){err='تعذّر تحميل الموقع. تأكد من الاتصال بالإنترنت ثم أعد فتح الصفحة.';render();return}
  if(RP)rpStart();
- F.onAuthStateChanged(auth,u=>{if(RP)return;unsubs.forEach(f=>{try{f()}catch(_){}});unsubs=[];user=u;resetData();
-  if(!u){bootDone();S.route='home';stk.length=0;try{history.replaceState(null,'','#home')}catch(_){}showAuth('in');render();return}$('#auth').hidden=true;syncScroll();attach(h);h=null})}
-async function attach(h){db=mkDb(user.uid);if(user&&!user.emailVerified)setTimeout(()=>verRefresh(),400);
+ F.onAuthStateChanged(auth,u=>{if(RP)return;unsubs.forEach(f=>{try{f()}catch(_){}});unsubs=[];dataFor='';denied=0;user=u;resetData();
+  if(!u){bootDone();S.route='home';stk.length=0;try{history.replaceState(null,'','#home')}catch(_){}showAuth('in');render();return}$('#auth').hidden=true;syncScroll();if(user.emailVerified)goData(h);else{render();setTimeout(()=>verRefresh(),400)}h=null})}
+/* the token keeps an old email_verified=false for up to an hour after confirming, so renew it once */
+async function freshTok(force){const cu=auth?.currentUser;if(!cu)return;const k='mz_evt_'+cu.uid;try{if(!force&&localStorage.getItem(k)==='1')return}catch(_){}
+ await Promise.race([(async()=>{try{let r=await F.getIdTokenResult(cu,!!force);if(r?.claims?.email_verified!==true)r=await F.getIdTokenResult(cu,true);if(r?.claims?.email_verified===true)localStorage.setItem(k,'1')}catch(_){}})(),new Promise(r=>setTimeout(r,6000))])}
+let dataFor='',denied=0;
+async function goData(h){const id=user?.uid;if(!id||dataFor===id)return;dataFor=id;await freshTok();if(user?.uid!==id||dataFor!==id)return;attach(h)}
+async function attach(h){db=mkDb(user.uid);
  try{if(localStorage.getItem('mz_rpin')===user.uid){localStorage.removeItem('mz_rpin');await db.doc('sec/pin').delete();toast('أُلغي رمز PIN. يمكنك ضبط رمز جديد من المزيد.')}}catch(_){}
  const slow=setTimeout(()=>{if(!cfgOk){err='تعذّر الوصول إلى بياناتك الآن. تأكد من الاتصال بالإنترنت.';render()}},10000);
- const fail=()=>{clearTimeout(slow);err='انقطع الاتصال بالبيانات. أعد فتح الصفحة.';render()};
+ const fail=async e=>{clearTimeout(slow);if(e?.code==='permission-denied'){if(denied===1)return;if(!denied){denied=1;const id=user?.uid;unsubs.forEach(f=>{try{f()}catch(_){}});unsubs=[];await freshTok(true);denied=2;if(user?.uid===id)attach();return}}err='انقطع الاتصال بالبيانات. أعد فتح الصفحة.';render()};
  unsubs.push(db.doc('cfg/main').onSnapshot(s=>{if(!s.exists&&s.metadata.fromCache)return;clearTimeout(slow);if(err.startsWith('تعذّر'))err='';cfg=s.exists?normCfg(structuredClone(s.data())):null;cfgOk=true;try{if(cfg?.lang&&cfg.lang!==LANG&&!localStorage.getItem('mz_lang'))setTimeout(()=>setLang(cfg.lang,false),0)}catch(_){}if(cfg?.theme&&!lookDirty)applyTheme(cfg.theme);if(!dirty)D=null;
   if(S.route==='prefs'&&dirty)return;render()},fail));
  unsubs.push(db.collection('tx').onSnapshot(s=>{tx=s.docs.map(d=>{const x=normTx(d.data());return x&&SAFEID.test(d.id)?{...x,id:d.id}:null}).filter(Boolean);if(!(S.route==='prefs'&&dirty))render()},fail));
