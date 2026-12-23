@@ -360,7 +360,7 @@ V.backup=()=>`<section class="card"><h2>النسخ الاحتياطي</h2><p>ب�
 V.look=()=>`<section class="card"><h2>لون الموقع</h2><div class="sw">${Object.entries(PAL).map(([k,p])=>`<button data-col="${k}" aria-pressed="${theme.color===k}"><i style="background:${p[1]}"></i><span>${p[0]}</span></button>`).join('')}</div></section>
  <section class="card"><h2>الوضع</h2><div class="seg" style="margin:0">${[['auto','تلقائي'],['light','فاتح'],['dark','داكن']].map(([k,t])=>`<button data-mode="${k}" aria-pressed="${theme.mode===k}">${t}</button>`).join('')}</div><p class="mut">«تلقائي» يتبع إعداد جهازك. ترى الشكل فوراً، ويُحفظ على كل أجهزتك عند الضغط على «حفظ».</p></section>
  ${lookDirty?'<div class="savebar"><div><span>تغييرات المظهر غير محفوظة</span><button class="btn" data-act="lookundo">تراجع</button><button class="btn p" data-act="looksave">حفظ</button></div></div>':''}`;
-V.sec=()=>sec?`<section class="card"><h2>رمز القفل مفعّل</h2><p>يُطلب الرمز عند فتح الموقع، وبعد ترك الموقع مدة تختارها هنا. الرمز واحد على كل أجهزتك.</p>
+V.sec=()=>sec?bioCard()+`<section class="card"><h2>رمز القفل مفعّل</h2><p>يُطلب الرمز عند فتح الموقع، وبعد ترك الموقع مدة تختارها هنا. الرمز واحد على كل أجهزتك.</p>
  <label class="f" for="sAfter">اقفل الموقع بعد تركه</label><select class="in" id="sAfter">${[[0,'فوراً عند كل رجوع'],[1,'دقيقة'],[5,'5 دقائق'],[15,'15 دقيقة'],[60,'ساعة']].map(([v,t])=>`<option value="${v}" ${(sec.after??5)==v?'selected':''}>${t}</option>`).join('')}</select></section>
  <section class="card"><h2>تغيير الرمز</h2><label class="f" for="sOld">الرمز الحالي</label><input class="in" id="sOld" type="password" inputmode="numeric" maxlength="6" autocomplete="off">
  <div class="pair"><div><label class="f" for="sNew">الرمز الجديد</label><input class="in" id="sNew" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></div><div><label class="f" for="sNew2">تأكيد الرمز الجديد</label><input class="in" id="sNew2" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></div></div>
@@ -472,6 +472,52 @@ function paintDt(){if(!form)return;const v=$('#fDt').value;const t=v?new Date(v)
  if(diff)$('#fYM').hidden=false;
  $('#fYMn').innerHTML=$('#fYM').hidden?`${LANG==='en'?'Counts in':'يُحسب على'} <b>${LANG==='en'?'Month':'شهر'} ${m} · ${y}</b> <button type="button" class="lnk" id="fYMb">${LANG==='en'?'Change':'تغيير'}</button>`:'';
  const b=$('#fYMb');if(b)b.onclick=()=>{$('#fYM').hidden=false;paintDt();$('#fY').focus()}}
+
+/* ---------- biometric unlock (WebAuthn, this device only) ---------- */
+const BIO_FACE='<svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M9 9v1.5M15 9v1.5M12 9v4h-1M9 16c1.7 1.3 4.3 1.3 6 0"/></svg>';
+const BIO_FP='<svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round"><path d="M6.5 5.5A8 8 0 0 1 20 11v1.5"/><path d="M4 9.5A8 8 0 0 0 4 13"/><path d="M8 19.5c1-1.8 1.5-4 1.5-6.5a2.5 2.5 0 0 1 5 0c0 1 0 2-.2 3"/><path d="M12 13c0 3-.8 5.8-2.3 8"/><path d="M7 11.5a5 5 0 0 1 10 0c0 3.5-.6 6-1.6 8.5"/><path d="M14.3 19.5c.3-.8.5-1.6.7-2.5"/></svg>';
+const BIO_APPLE=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+const bioIcon=()=>BIO_APPLE?BIO_FACE:BIO_FP;
+const BIOK=()=>'mz_bio_'+(user?.uid||'');
+let bioAvail=null,bioBusy=false;
+(async()=>{try{bioAvail=!!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(_){bioAvail=false}if(S.route==='sec')render()})();
+function bioGet(){try{const v=JSON.parse(localStorage.getItem(BIOK())||'null');return v&&v.id?v:null}catch(_){return null}}
+const bioOn=()=>!!(sec&&bioAvail&&bioGet());
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const ub64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+function derToRaw(d){d=new Uint8Array(d);let i=2;if(d[1]&0x80)i=2+(d[1]&0x7f);const rd=()=>{i++;const l=d[i++];let v=d.slice(i,i+l);i+=l;while(v.length>32&&v[0]===0)v=v.slice(1);const o=new Uint8Array(32);o.set(v,32-v.length);return o};const r=rd(),s=rd();const out=new Uint8Array(64);out.set(r);out.set(s,32);return out}
+async function bioEnroll(){const en=LANG==='en';
+ try{const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{id:location.hostname,name:en?'Mizaniyati':'ميزانيتي'},user:{id:new TextEncoder().encode(user.uid).slice(0,64),name:user.email||user.uid,displayName:myName()||user.email||'Mizaniyati'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000,attestation:'none'}});
+  if(!c)throw 0;let pk=null,alg=null;try{pk=c.response.getPublicKey?b64u(c.response.getPublicKey()):null;alg=c.response.getPublicKeyAlgorithm?c.response.getPublicKeyAlgorithm():null}catch(_){}
+  localStorage.setItem(BIOK(),JSON.stringify({id:b64u(c.rawId),pk,alg,at:Date.now()}));toast(en?'Face ID / fingerprint unlock is on for this device':'تم تفعيل الفتح بالبصمة على هذا الجهاز');return true}
+ catch(e){toast(e?.name==='NotAllowedError'?(en?'Not turned on. Try again when you’re ready.':'لم يتم التفعيل. جرّب مرة أخرى عندما تكون جاهزاً.'):(en?'This device couldn’t set up biometric unlock.':'تعذّر تفعيل البصمة على هذا الجهاز.'));return false}}
+function bioOff(){try{localStorage.removeItem(BIOK())}catch(_){}}
+async function bioVerify(a,chal,saved){const r=a.response,cd=JSON.parse(new TextDecoder().decode(r.clientDataJSON));
+ if(cd.type!=='webauthn.get'||cd.challenge!==b64u(chal)||cd.origin!==location.origin)return false;
+ const ad=new Uint8Array(r.authenticatorData);const rph=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(location.hostname)));
+ for(let i=0;i<32;i++)if(ad[i]!==rph[i])return false;if((ad[32]&0x05)!==0x05)return false;
+ if(!saved.pk)return true;
+ const msg=new Uint8Array(ad.length+32);msg.set(ad);msg.set(new Uint8Array(await crypto.subtle.digest('SHA-256',r.clientDataJSON)),ad.length);
+ try{if(saved.alg===-257){const k=await crypto.subtle.importKey('spki',ub64(saved.pk),{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);return await crypto.subtle.verify('RSASSA-PKCS1-v1_5',k,r.signature,msg)}
+  const k=await crypto.subtle.importKey('spki',ub64(saved.pk),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);return await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},k,derToRaw(r.signature),msg)}catch(_){return false}}
+function unlockNow(){pinClear();pinBuf='';locked=false;$('#lkMsg').textContent='';ss.set('mz_seen',String(Date.now()));$('#lock').hidden=true;render()}
+function lockMode(bio,msg){const en=LANG==='en';$('#lock').classList.toggle('bio',bio);$('#lkBio').hidden=!bio;['#lkT','#lkD','#lkPad','#lkForgot'].forEach(q=>$(q).hidden=bio);
+ $('#lkBioB').innerHTML=bioIcon();$('#lkBioB').setAttribute('aria-label',en?'Unlock with Face ID or fingerprint':'الفتح بالبصمة');$('#lkBioP').innerHTML=`<i aria-hidden="true">•••</i>${en?'Use PIN instead':'الدخول بالرمز'}`;
+ const k=$('#lkBioK');k.hidden=!bioOn();k.innerHTML=bioIcon();k.setAttribute('aria-label',en?'Unlock with Face ID or fingerprint':'الفتح بالبصمة');
+ if(!bio){$('#lock').classList.remove('rise');void $('#lock').offsetWidth;$('#lock').classList.add('rise');if(msg!=null){$('#lkMsg').textContent=msg;$('#lkMsg').classList.toggle('soft',!!msg)}}}
+async function bioTry(){if(bioBusy||!bioOn()||$('#lock').hidden)return;const saved=bioGet(),en=LANG==='en';bioBusy=true;$('#lkBioT').textContent=en?'Checking it’s you…':'جارٍ التحقق…';$('#lkBioB').classList.add('on');
+ const chal=rnd(32);let ok=false;
+ try{const a=await navigator.credentials.get({publicKey:{challenge:chal,rpId:location.hostname,allowCredentials:[{type:'public-key',id:ub64(saved.id),transports:['internal']}],userVerification:'required',timeout:60000}});ok=!!a&&await bioVerify(a,chal,saved)}catch(_){ok=false}
+ bioBusy=false;$('#lkBioB').classList.remove('on');
+ if(ok){unlockNow();return}
+ lockMode(false,en?'Not verified. Enter your PIN, or try Face ID / fingerprint again.':'لم يتم التحقق. أدخل الرمز، أو جرّب البصمة مرة أخرى.')}
+function bioStart(){if(!bioOn()){lockMode(false);return}lockMode(true);$('#lkBioT').textContent=LANG==='en'?'Tap to unlock':'اضغط للفتح بالبصمة';
+ if(document.hasFocus())bioTry();else addEventListener('focus',()=>bioTry(),{once:true})}
+$('#lkBioB').onclick=()=>bioTry();$('#lkBioK').onclick=e=>{e.stopPropagation();bioTry()};$('#lkBioP').onclick=()=>lockMode(false,'');
+function bioCard(){const en=LANG==='en',on=!!bioGet();if(!bioAvail)return '';
+ return `<section class="card" data-notr><div class="biorow"><span class="bioic">${bioIcon()}</span><span class="biotx"><b>${en?'Unlock with Face ID or fingerprint':'الفتح بالبصمة أو الوجه'}</b><small>${en?'Use your face or fingerprint instead of typing the PIN on this device.':'استخدم بصمة الوجه أو الإصبع بدل كتابة الرمز على هذا الجهاز.'}</small></span><button type="button" class="tgl" role="switch" aria-checked="${on}" data-bio="1" aria-label="${en?'Unlock with Face ID or fingerprint':'الفتح بالبصمة أو الوجه'}"></button></div><p class="mut biont">${en?'Your face and fingerprint stay on this device and never reach us. Your PIN always works as a backup. Your phone may also accept its own passcode.':'تبقى البصمة في جهازك فقط ولا تصل إلينا، والرمز يعمل دائماً بديلاً. قد يقبل جهازك رمز قفله أيضاً بدل البصمة.'}</p></section>`}
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-bio]');if(!t||!sec)return;if(bioGet()){bioOff();toast(LANG==='en'?'Biometric unlock is off on this device':'تم إيقاف الفتح بالبصمة على هذا الجهاز');render();return}t.disabled=true;await bioEnroll();t.disabled=false;render()});
 
 /* ---------- form ---------- */
 function openForm(o){try{const c=curOf(cfg);const n=$('#fCu');n.textContent=c.sym;n.toggleAttribute('data-notr',c.code==='OTHER');if(c.code!=='OTHER'&&LANG==='en'&&EN[c.sym])n.textContent=EN[c.sym]}catch(_){}form={id:null,k:'exp',amount:'',cat:'',y:S.y,m:S.m,note:'',wd:false,...o};$('#sheet').hidden=false;fillForm();setTimeout(()=>$('#fAmt').focus(),50)}
@@ -695,12 +741,12 @@ setHide(LS.get('mz_hide')==='1');
 $('#eye').addEventListener('click',()=>setHide(!document.body.classList.contains('hid')));
 document.addEventListener('click',e=>{if(!document.body.classList.contains('hid'))return;const n=e.target.closest('.num');if(!n||n.classList.contains('rv'))return;e.stopPropagation();e.preventDefault();n.classList.add('rv');setTimeout(()=>n.classList.remove('rv'),3000)},true);
 addEventListener('hashchange',()=>{SVY='all';route()});
-function showLock(){ss.set('mz_seen','0');pinLoad();$('#lock').hidden=false;syncScroll();if(form)closeForm();$('#cf').hidden=true;drawDots()}
+function showLock(){ss.set('mz_seen','0');pinLoad();const was=$('#lock').hidden;$('#lock').hidden=false;syncScroll();if(form)closeForm();$('#cf').hidden=true;drawDots();if(was)bioStart();else if(!bioOn())lockMode(false)}
 function drawDots(){const n=sec?.len||4;$('#lkD').innerHTML=Array.from({length:n},(_,i)=>`<i class="${i<pinBuf.length?'f':''}"></i>`).join('');const w=waitTill>Date.now();document.querySelectorAll('#lkPad button').forEach(b=>b.disabled=w)}
 async function pinKey(k){if(!sec||waitTill>Date.now())return;if(k==='bs')pinBuf=pinBuf.slice(0,-1);else if(pinBuf.length<(sec.len||6))pinBuf+=k;drawDots();
  if(pinBuf.length===(sec.len||4)){const tryPin=pinBuf;const ok=(await hashPin(tryPin,sec.salt))===sec.h;pinBuf='';
-  if(ok){pinClear();locked=false;$('#lkMsg').textContent='';ss.set('mz_seen',String(Date.now()));$('#lock').hidden=true;render()}
-  else{tries++;pinFails++;if(pinFails>=10){pinSave();$('#lkMsg').textContent='محاولات كثيرة. سجّل الدخول بكلمة السر.';try{localStorage.setItem('mz_rpin',user.uid)}catch(_){}setTimeout(()=>{pinClear();signOutNow()},1500);return}if(tries>=5){waitTill=Date.now()+30000;tries=0;pinSave();$('#lkMsg').textContent='محاولات كثيرة. انتظر 30 ثانية.';setTimeout(()=>{$('#lkMsg').textContent='';drawDots()},30000)}else{pinSave();$('#lkMsg').textContent='الرمز غير صحيح'}drawDots()}}}
+  if(ok){unlockNow()}
+  else{$('#lkMsg').classList.remove('soft');tries++;pinFails++;if(pinFails>=10){pinSave();$('#lkMsg').textContent='محاولات كثيرة. سجّل الدخول بكلمة السر.';try{localStorage.setItem('mz_rpin',user.uid)}catch(_){}setTimeout(()=>{pinClear();signOutNow()},1500);return}if(tries>=5){waitTill=Date.now()+30000;tries=0;pinSave();$('#lkMsg').textContent='محاولات كثيرة. انتظر 30 ثانية.';setTimeout(()=>{$('#lkMsg').textContent='';drawDots()},30000)}else{pinSave();$('#lkMsg').textContent='الرمز غير صحيح'}drawDots()}}}
 $('#lkPad').onclick=e=>{const b=e.target.closest('button');if(!b)return;pinKey(b.hasAttribute('data-bs')?'bs':b.textContent)};
 addEventListener('keydown',e=>{if($('#lock').hidden)return;if(/^[0-9]$/.test(e.key))pinKey(e.key);else if(e.key==='Backspace')pinKey('bs')});
 $('#lkForgot').onclick=async()=>{if(!await ask('سنسجّل خروجك. بعد الدخول بكلمة السر يُلغى رمز PIN ويمكنك ضبط رمز جديد.','متابعة'))return;try{localStorage.setItem('mz_rpin',user.uid)}catch(_){}await signOutNow()};
@@ -786,7 +832,7 @@ async function npSubmit(){const p=$('#auPass').value,p2=$('#auPass2').value;$('#
 
 async function clearLocal(){try{await F.terminate(fs);await F.clearIndexedDbPersistence(fs)}catch(_){}}
 
-const BUILD='20261223102305';
+const BUILD='20261223111148';
 let updShown=false;
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).build;if(!v||v===BUILD)return;
  const busy=!!form||dirty||lookDirty||!!W||!$('#auth').hidden&&($('#auEmail').value||$('#auPass').value);
@@ -890,7 +936,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,a')
  if(d.py){S.py=+d.py;render();return}
  if(t.id==='sSet'){const a=$('#sNew').value,b=$('#sNew2').value;if(!pinOk(a)){toast('الرمز من 4 إلى 6 أرقام');return}if(a!==b){toast('الرمزان غير متطابقين');return}await setPin(a);locked=false;ss.set('mz_seen',String(Date.now()));toast('تم تفعيل الرمز');return}
  if(t.id==='sChange'||t.id==='sOff'){const o=$('#sOld').value;if(!o||(await hashPin(o,sec.salt))!==sec.h){toast('الرمز الحالي غير صحيح');return}
-  if(t.id==='sOff'){await write('sec/pin',()=>db.doc('sec/pin').delete());toast('تم إلغاء الرمز');return}
+  if(t.id==='sOff'){await write('sec/pin',()=>db.doc('sec/pin').delete());bioOff();toast('تم إلغاء الرمز');return}
   const a=$('#sNew').value,b=$('#sNew2').value;if(!pinOk(a)){toast('الرمز الجديد من 4 إلى 6 أرقام');return}if(a!==b){toast('الرمزان غير متطابقين');return}await setPin(a);toast('تم تغيير الرمز');return}
  if(t.id==='bJson')return doJson();if(t.id==='bCsv')return doCsv();if(t.id==='bRes'){$('#rFile').value='';$('#rFile').click();return}
  if(d.act)return act(d.act,d)});
