@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function own(uid) { return request.auth != null && request.auth.uid == uid; }
+    function okId(id) { return id.matches('^[A-Za-z0-9_-]{1,80}$'); }
+    function keysMax(n) { return request.resource.data.keys().size() <= n; }
+
+    match /users/{uid}/cfg/main {
+      allow read, delete: if own(uid);
+      allow create, update: if own(uid) && keysMax(60);
+    }
+    match /users/{uid}/sec/pin {
+      allow read, delete: if own(uid);
+      allow create, update: if own(uid) && keysMax(10);
+    }
+    match /users/{uid}/tx/{id} {
+      allow read, delete: if own(uid);
+      allow create, update: if own(uid) && okId(id) && keysMax(20)
+        && request.resource.data.k in ['exp', 'inc', 'sav'];
+    }
+    match /users/{uid}/paid/{k} {
+      allow read, delete: if own(uid);
+      allow create, update: if own(uid) && k.matches('^[0-9]{4}-[0-9]{2}$') && keysMax(10);
+    }
+    match /users/{uid}/feedback/{id} {
+      allow read, delete: if own(uid);
+      allow create: if own(uid) && okId(id) && keysMax(10)
+        && request.resource.data.text is string && request.resource.data.text.size() <= 2000;
+    }
+    match /users/{uid}/errors/{id} {
+      allow read, delete: if own(uid);
+      allow create: if own(uid) && okId(id) && keysMax(10);
+    }
+  }
+}

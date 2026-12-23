@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="icon-512.png" width="96" alt="Mizaniyati logo">
+  <img src="wallet-512.png" width="96" alt="Mizaniyati logo">
 </p>
 
 <h1 align="center">ميزانيتي · Mizaniyati</h1>
@@ -32,6 +32,22 @@
 
 بيانات كل مستخدم محفوظة في حسابه، ولا يستطيع أحد غيره الاطلاع عليها. ويمكنك حذف حسابك وكل بياناتك نهائياً في أي وقت من صفحة الحساب.
 
+### هيكل الملفات
+
+| الملف | المحتوى |
+|---|---|
+| `index.html` | هيكل الصفحة: الشاشات والنوافذ |
+| `css/app.css` | كل التنسيق. الترتيب مهم: القواعد اللاحقة تغلب السابقة |
+| `js/app.js` | منطق التطبيق: الحسابات، الشاشات، المزامنة مع Firebase، القفل |
+| `js/i18n.js` | الترجمة إلى الإنجليزية، وأسماء الأشهر والأيام |
+| `config.js` | إعدادات مشروع Firebase |
+| `firestore.rules` | قواعد حماية قاعدة البيانات (تُنشر من لوحة Firebase) |
+| `version.json` | رقم النسخة الحالية، يقارنه التطبيق ليحدّث نفسه |
+| `bump.sh` | يعطي النسخة رقماً جديداً قبل كل رفع |
+| `manifest.webmanifest`، `wallet-*.png`، `favicon.svg` | الأيقونات وإعداد الإضافة للشاشة الرئيسية |
+
+قبل كل رفع شغّل `sh bump.sh`، فيتحدّث الموقع تلقائياً عند المستخدمين. خطوات الإعداد من الصفر في [SETUP.md](SETUP.md).
+
 </div>
 
 ---
@@ -58,7 +74,23 @@ Each user's data lives in their own account and only they can read it. You can d
 
 ### Built with
 
-A single HTML page on GitHub Pages, with Firebase Authentication and Cloud Firestore for accounts and data.
+Plain HTML, CSS and JavaScript (no build step) on GitHub Pages, with Firebase Authentication and Cloud Firestore for accounts and data.
+
+### Project structure
+
+| File | Contents |
+|---|---|
+| `index.html` | Page markup: screens and dialogs |
+| `css/app.css` | All styles. Order matters: later rules override earlier ones |
+| `js/app.js` | App logic: calculations, screens, Firebase sync, PIN lock |
+| `js/i18n.js` | English translations, month and day names |
+| `config.js` | Firebase project settings |
+| `firestore.rules` | Database security rules (published from the Firebase console) |
+| `version.json` | Current build number; the app compares it to update itself |
+| `bump.sh` | Stamps a new build number before each release |
+| `manifest.webmanifest`, `wallet-*.png`, `favicon.svg` | Icons and home-screen install settings |
+
+Run `sh bump.sh` before every push so users get the update automatically. Setup from scratch: [SETUP.md](SETUP.md).
 
 ---
 
