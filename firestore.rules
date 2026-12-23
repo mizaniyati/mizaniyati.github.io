@@ -1,7 +1,8 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function own(uid) { return request.auth != null && request.auth.uid == uid; }
+    // the owner only, and only after confirming the email
+    function own(uid) { return request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true; }
     function okId(id) { return id.matches('^[A-Za-z0-9_-]{1,80}$'); }
     function keysMax(n) { return request.resource.data.keys().size() <= n; }
 
