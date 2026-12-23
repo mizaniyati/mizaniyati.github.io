@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="css/app.css?v=20261223093941">
+<link rel="stylesheet" href="css/app.css?v=20261223102305">
 </head>
 <body>
 
@@ -80,11 +80,22 @@
 <label class="f" for="fAmt" id="fAmtL">المبلغ</label>
 <div class="amw"><input class="in amt" id="fAmt" inputmode="decimal" placeholder="0"><span class="cuf" id="fCu"></span></div>
 <div id="fCatW"><label class="f" for="fCat">التصنيف</label><div class="chips" id="fChips"></div><input class="in" id="fCat" placeholder="أو اكتب تصنيفاً"></div>
-<div class="pair"><div><label class="f" for="fY">السنة</label><select class="in" id="fY"></select></div><div><label class="f" for="fM">الشهر</label><select class="in" id="fM"></select></div></div>
-<label class="f" for="fDt">التاريخ والوقت</label><input class="in" id="fDt" type="datetime-local">
+<label class="f" for="fDt">التاريخ والوقت</label><div class="dtw"><div class="in dtv" id="fDtV" data-notr aria-hidden="true"></div><input class="in" id="fDt" type="datetime-local"></div>
+<p class="ymn" id="fYMn" data-notr></p>
+<div class="pair" id="fYM" hidden><div><label class="f" for="fY">السنة</label><select class="in" id="fY"></select></div><div><label class="f" for="fM">الشهر</label><select class="in" id="fM"></select></div></div>
 <label class="f" for="fNote">ملاحظة</label><input class="in" id="fNote" placeholder="اختياري">
 <div class="acts"><button class="btn p" type="submit" id="fSave">حفظ</button><button class="btn" type="button" id="fCancel">إلغاء</button></div>
 <button class="btn d" type="button" id="fDel" hidden style="width:100%;margin-top:10px">حذف هذا التسجيل</button>
+</form></div>
+<div class="ov" id="qs" hidden><form class="sh" id="qf" autocomplete="off" novalidate>
+<h2 id="qT">اختصار جديد</h2>
+<div class="seg" id="qK"><button type="button" data-k="exp">مصروف</button><button type="button" data-k="inc">دخل</button></div>
+<label class="f" for="qN">الاسم</label><input class="in" id="qN" maxlength="40" placeholder="مثلاً: مواصلات">
+<label class="f" for="qA">المبلغ (اختياري)</label><div class="amw"><input class="in amt" id="qA" inputmode="decimal" placeholder="0"><span class="cuf" id="qCu"></span></div>
+<p class="qhint">اتركه فارغاً إذا كان المبلغ متغيّراً، واكتبه وقت التسجيل.</p>
+<label class="f" for="qC">التصنيف</label><select class="in" id="qC"></select>
+<div class="acts"><button class="btn p" type="submit" id="qSave">حفظ الاختصار</button><button class="btn" type="button" id="qNo">إلغاء</button></div>
+<button class="btn d" type="button" id="qDel" hidden style="width:100%;margin-top:10px">حذف الاختصار</button>
 </form></div>
 <div id="undo" class="undob" hidden data-notr><span id="undoT"></span><button type="button" id="undoB"></button></div>
 <div id="offb" class="offb" hidden role="status" data-notr></div>
@@ -112,8 +123,8 @@
 <div class="pad" id="lkPad"><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button><span></span><button>0</button><button data-bs aria-label="حذف">⌫</button></div>
 <button class="lnk" id="lkForgot">نسيت الرمز؟</button></div>
 <input type="file" id="rFile" accept=".json,application/json" hidden>
-<script src="config.js?v=20261223093941"></script>
-<script src="js/i18n.js?v=20261223093941"></script>
-<script src="js/app.js?v=20261223093941"></script>
+<script src="config.js?v=20261223102305"></script>
+<script src="js/i18n.js?v=20261223102305"></script>
+<script src="js/app.js?v=20261223102305"></script>
 </body>
 </html>
