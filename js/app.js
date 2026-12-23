@@ -389,6 +389,7 @@ V.prefs=()=>{if(!D)D=structuredClone(cfg);const ys=Object.keys(D.periods).map(Nu
 
 function draw(){chC=null;const v=$('#view');if(err||(cfgOk&&secOk))bootDone();
  if(err){v.innerHTML=`<section class="card"><p>${esc(err)}</p></section>`;return}
+ if(user&&!user.emailVerified&&auth?.currentUser?.uid===user.uid&&auth.currentUser.emailVerified)user=auth.currentUser;document.body.classList.toggle('vgate',!!(user&&!user.emailVerified));if(user&&!user.emailVerified){bootDone();$('#lock').hidden=true;$('#ms').hidden=true;v.innerHTML=verGate();return}
  if(!cfgOk||!secOk){if(!v.querySelector('.skw'))v.innerHTML='<div class="skw" aria-label="جارٍ تحميل بياناتك" role="status"><div class="sk" style="height:200px;margin-bottom:16px"></div><div class="grid two"><div class="sk" style="height:280px"></div><div class="sk" style="height:280px"></div></div></div>';return}
  if(sec&&locked){v.innerHTML='';$('#ms').hidden=true;showLock();return}
  $('#lock').hidden=true;
@@ -518,6 +519,16 @@ $('#lkBioB').onclick=()=>bioTry();$('#lkBioK').onclick=e=>{e.stopPropagation();b
 function bioCard(){const en=LANG==='en',on=!!bioGet();if(!bioAvail)return '';
  return `<section class="card" data-notr><div class="biorow"><span class="bioic">${bioIcon()}</span><span class="biotx"><b>${en?'Unlock with Face ID or fingerprint':'الفتح بالبصمة أو الوجه'}</b><small>${en?'Use your face or fingerprint instead of typing the PIN on this device.':'استخدم بصمة الوجه أو الإصبع بدل كتابة الرمز على هذا الجهاز.'}</small></span><button type="button" class="tgl" role="switch" aria-checked="${on}" data-bio="1" aria-label="${en?'Unlock with Face ID or fingerprint':'الفتح بالبصمة أو الوجه'}"></button></div><p class="mut biont">${en?'Your face and fingerprint stay on this device and never reach us. Your PIN always works as a backup. Your phone may also accept its own passcode.':'تبقى البصمة في جهازك فقط ولا تصل إلينا، والرمز يعمل دائماً بديلاً. قد يقبل جهازك رمز قفله أيضاً بدل البصمة.'}</p></section>`}
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-bio]');if(!t||!sec)return;if(bioGet()){bioOff();toast(LANG==='en'?'Biometric unlock is off on this device':'تم إيقاف الفتح بالبصمة على هذا الجهاز');render();return}t.disabled=true;await bioEnroll();t.disabled=false;render()});
+
+/* ---------- email confirmation gate ---------- */
+function verGate(){const en=LANG==='en',em=esc(user?.email||'');
+ return `<section class="card vgate" data-notr><span class="vgi" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/></svg></span>
+ <h2>${en?'Confirm your email to continue':'أكّد بريدك الإلكتروني للمتابعة'}</h2>
+ <p>${en?'We sent a confirmation link to':'أرسلنا رابط التأكيد إلى'} <bdi dir="ltr"><b>${em}</b></bdi>.</p>
+ <p class="mut">${en?'Open the email titled “Sign in to Mizaniyati” and tap the link. Check your spam folder too.':'افتح الرسالة التي بعنوان «طلب تسجيل الدخول إلى ميزانيتي» واضغط الرابط فيها. افحص البريد غير المرغوب أيضاً.'}</p>
+ <div class="vga"><button class="btn p" data-act="vchk">${en?'I’ve confirmed':'أكّدته'}</button><button class="btn" data-act="vres">${en?'Resend the link':'إعادة إرسال الرابط'}</button></div>
+ <button class="lnk vgo" data-act="signout">${en?'Use a different email':'استخدام بريد آخر'}</button></section>`}
+setInterval(()=>{if(user&&!user.emailVerified&&!document.hidden)verRefresh()},8000);
 
 /* ---------- form ---------- */
 function openForm(o){try{const c=curOf(cfg);const n=$('#fCu');n.textContent=c.sym;n.toggleAttribute('data-notr',c.code==='OTHER');if(c.code!=='OTHER'&&LANG==='en'&&EN[c.sym])n.textContent=EN[c.sym]}catch(_){}form={id:null,k:'exp',amount:'',cat:'',y:S.y,m:S.m,note:'',wd:false,...o};$('#sheet').hidden=false;fillForm();setTimeout(()=>$('#fAmt').focus(),50)}
@@ -670,7 +681,7 @@ window.addEventListener('error',e=>{if(e?.message)logErr(e.message,String(e.file
 window.addEventListener('unhandledrejection',e=>{const r=e.reason;if(r?.code&&/^(auth\/|permission|unavailable|failed-precondition|cancelled|declined)/.test(String(r.code)))return;logErr(r?.message||String(r),'promise')});
 function netBar(){const b=$('#offb');if(!b)return;const off=!navigator.onLine;b.hidden=!off;b.textContent=LANG==='en'?"You're offline. Your changes are saved on this device and sent when you're back online.":'أنت غير متصل بالإنترنت. تُحفظ تغييراتك على جهازك وتُرسل عند عودة الاتصال.'}
 window.addEventListener('offline',netBar);window.addEventListener('online',()=>{netBar();if(user)toast(LANG==='en'?'Back online':'عاد الاتصال')});
-async function verRefresh(force){try{if(!auth?.currentUser||auth.currentUser.emailVerified)return false;await F.reload(auth.currentUser);user=auth.currentUser;if(user.emailVerified){render();return true}}catch(_){}return false}
+async function verRefresh(force){try{const cu=auth?.currentUser;if(!cu)return false;if(!cu.emailVerified)await F.reload(cu);if(auth.currentUser?.emailVerified){const was=user&&!user.emailVerified;user=auth.currentUser;if(was)render();return true}}catch(_){}return false}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')verRefresh()});
 let nmEdit=false;
 V.account=()=>{const nm=myName(),em=user?.email||'',ini=(nm||em||'?').trim().charAt(0).toUpperCase();
@@ -832,7 +843,7 @@ async function npSubmit(){const p=$('#auPass').value,p2=$('#auPass2').value;$('#
 
 async function clearLocal(){try{await F.terminate(fs);await F.clearIndexedDbPersistence(fs)}catch(_){}}
 
-const BUILD='20261223114958';
+const BUILD='20261223135545';
 let updShown=false;
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).build;if(!v||v===BUILD)return;
  const busy=!!form||dirty||lookDirty||!!W||!$('#auth').hidden&&($('#auEmail').value||$('#auPass').value);
