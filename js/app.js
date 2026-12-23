@@ -521,11 +521,19 @@ function bioCard(){const en=LANG==='en',on=!!bioGet();if(!bioAvail)return '';
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-bio]');if(!t||!sec)return;if(bioGet()){bioOff();toast(LANG==='en'?'Biometric unlock is off on this device':'تم إيقاف الفتح بالبصمة على هذا الجهاز');render();return}t.disabled=true;await bioEnroll();t.disabled=false;render()});
 
 /* ---------- email confirmation gate ---------- */
+let signing=false,vFail=false;
+const verKey=()=>'mz_vs_'+(auth?.currentUser?.uid||'');
+async function sendVer(){const cu=auth?.currentUser;if(!cu)return;auth.languageCode=LANG;
+ try{await F.sendEmailVerification(cu,{url:location.origin+location.pathname+'?vl='+LANG});vFail=false;const t=String(Date.now());try{localStorage.setItem('mz_vsent',t);localStorage.setItem(verKey(),t)}catch(_){}}
+ catch(x){vFail=true;throw x}}
+/* unconfirmed account opened on a device that has not asked for the message in the last day: send it without being asked */
+async function autoVer(id){if(signing||user?.uid!==id||auth?.currentUser?.uid!==id||auth.currentUser.emailVerified)return;let last=0;try{last=+localStorage.getItem(verKey())||0}catch(_){}if(Date.now()-last<864e5)return;
+ try{await sendVer()}catch(_){}render()}
 function verGate(){const en=LANG==='en',em=esc(user?.email||'');
  return `<section class="card vgate" data-notr><span class="vgi" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/></svg></span>
  <h2>${en?'Confirm your email to continue':'أكّد بريدك الإلكتروني للمتابعة'}</h2>
- <p>${en?'We sent a confirmation link to':'أرسلنا رابط التأكيد إلى'} <bdi dir="ltr"><b>${em}</b></bdi>.</p>
- <p class="mut">${en?'Open the email titled “Sign in to Mizaniyati” and tap the link. Check your spam folder too.':'افتح الرسالة التي بعنوان «طلب تسجيل الدخول إلى ميزانيتي» واضغط الرابط فيها. افحص البريد غير المرغوب أيضاً.'}</p>
+ ${vFail?`<p class="vgf" role="alert">${en?"The message couldn't be sent to":'تعذّر إرسال الرسالة إلى'} <bdi dir="ltr"><b>${em}</b></bdi>. ${en?'Tap “Resend the link” to try again.':'اضغط «إعادة إرسال الرابط» للمحاولة مرة أخرى.'}</p>`:`<p>${en?'We sent a confirmation link to':'أرسلنا رابط التأكيد إلى'} <bdi dir="ltr"><b>${em}</b></bdi>.</p>`}
+ <p class="mut">${en?'Open the email from “ميزانيتي · Mizaniyati” and tap the link. Not in your inbox? Look in the spam folder and mark it “Not spam”.':'افتح رسالة «ميزانيتي · Mizaniyati» واضغط الرابط فيها. لم تجدها؟ ابحث في البريد غير المرغوب واختر «ليس غير مرغوب».'}</p>
  <div class="vga"><button class="btn p" data-act="vchk">${en?'I’ve confirmed':'أكّدته'}</button><button class="btn" data-act="vres">${en?'Resend the link':'إعادة إرسال الرابط'}</button></div>
  <button class="lnk vgo" data-act="signout">${en?'Use a different email':'استخدام بريد آخر'}</button></section>`}
 setInterval(()=>{if(user&&!user.emailVerified&&!document.hidden)verRefresh()},8000);
@@ -658,7 +666,7 @@ const WNV='2026-12-19';
 const WNL=['يمكنك الآن اختيار نوع دخلك وعملتك من «الدخل والعملة» في الإعدادات.','صفحة رئيسية أبسط، ورسوم بيانية في الملخص السنوي وصندوق الادخار.','التراجع عن الحذف، وقائمتا النوع والتصنيف في السجل.','يعمل الموقع دون اتصال بالإنترنت، وتُرسل تغييراتك عند عودة الاتصال.'];
 const TIPS={home:'الرصيد الحالي هو ما معك فعلاً، والمتاح للصرف هو ما يمكنك صرفه هذا الشهر بعد حجز الالتزامات.',fixed:'علّم البند عند دفعه أو استلامه، واضغط على القلم لتعديل مبلغه في هذا الشهر فقط.',log:'اضغط على أي تسجيل لتعديله أو حذفه، واستخدم النوع والتصنيف لتصفية السجل.',prefs:'البنود والسقوف هنا لكل سنة على حدة. عدّل ما تريد ثم اضغط «حفظ التغييرات».'};
 function tipHTML(k){if(!cfg||cfg.tips?.[k]||!TIPS[k])return '';return `<div class="tip"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg><p>${TIPS[k]}</p><button class="btn sm" data-tip="${k}">فهمت</button></div>`}
-function verBanner(){if(!user||user.emailVerified)return '';return `<div class="vb"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><div class="vt"><b>أكّد بريدك الإلكتروني</b><small>أرسلنا رابط التأكيد إلى <bdi dir="ltr" data-notr>${esc(user.email||'')}</bdi>. افحص البريد غير المرغوب أيضاً.</small><small class="vhint">ستصلك رسالة بعنوان «طلب تسجيل الدخول إلى ميزانيتي». اضغط الرابط فيها لتأكيد بريدك.</small><div class="acts"><button class="btn sm" data-act="vres">إعادة الإرسال</button><button class="btn sm p" data-act="vchk">أكّدته</button></div></div></div>`}
+function verBanner(){if(!user||user.emailVerified)return '';return `<div class="vb"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><div class="vt"><b>أكّد بريدك الإلكتروني</b><small>أرسلنا رابط التأكيد إلى <bdi dir="ltr" data-notr>${esc(user.email||'')}</bdi>. افحص البريد غير المرغوب أيضاً.</small><small class="vhint">ستصلك رسالة من ميزانيتي. اضغط الرابط فيها لتأكيد بريدك.</small><div class="acts"><button class="btn sm" data-act="vres">إعادة الإرسال</button><button class="btn sm p" data-act="vchk">أكّدته</button></div></div></div>`}
 function wnBanner(){if(!cfg||(user&&!user.emailVerified)||cfg.wn===WNV||!(String(cfg.created||'')<WNV))return '';return `<div class="wnb"><div class="wnh"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M12 3l2.2 5.4L20 9l-4.5 3.8L17 19l-5-3-5 3 1.5-6.2L4 9l5.8-.6z"/></svg><b>ما الجديد</b></div><ul>${WNL.map(x=>`<li>${x}</li>`).join('')}</ul><button class="btn sm" data-act="wnok">تم</button></div>`}
 V.terms=()=>`<h2>شروط الاستخدام</h2><section class="card"><ul class="pv">
  <li><b>ما هي ميزانيتي؟</b><p>أداة شخصية لمتابعة دخلك ومصروفاتك والتزاماتك. ليست استشارة مالية أو محاسبية.</p></li>
@@ -798,13 +806,14 @@ $('#auF').onsubmit=async e=>{e.preventDefault();if(!auth){$('#auMsg').textConten
  go.disabled=true;
  if(VL){try{await vlComplete(em,!auth.currentUser||auth.currentUser.email?.toLowerCase()!==em.toLowerCase())}finally{go.disabled=false}return}
  try{if(auMode==='in')await (ss.set('mz_pw','1'),F.signInWithEmailAndPassword(auth,em,pw));
-  else if(auMode==='up'){ss.set('mz_pw','1');const c=await F.createUserWithEmailAndPassword(auth,em,pw);try{auth.languageCode=LANG;await F.sendSignInLinkToEmail(auth,c.user.email,{url:location.origin+location.pathname+'?vl='+LANG+'&vf=1&ve='+encodeURIComponent(c.user.email),handleCodeInApp:true});localStorage.setItem('mz_vfemail',c.user.email);localStorage.setItem('mz_vsent',String(Date.now()))}catch(_){}const nm=$('#auName').value.trim();if(nm)try{await F.updateProfile(c.user,{displayName:nm});user=auth.currentUser||user;if(user&&!user.displayName)user={...user,displayName:nm};render()}catch(_){}}
-  else{await (auth.languageCode=LANG,F.sendPasswordResetEmail)(auth,em,{url:location.origin+location.pathname+'?rl='+LANG,handleCodeInApp:true});msg.className='ok';msg.textContent='أرسلنا رابط الاسترجاع إلى بريدك. افحص البريد غير المرغوب أيضاً.'}
- }catch(x){msg.textContent=AUERR[x?.code]||'حدث خطأ. أعد المحاولة.'}finally{go.disabled=false}};
+  else if(auMode==='up'){ss.set('mz_pw','1');signing=true;const nm=$('#auName').value.trim();const c=await F.createUserWithEmailAndPassword(auth,em,pw);if(nm)try{await F.updateProfile(c.user,{displayName:nm});user=auth.currentUser||user;if(user&&!user.displayName)user={...user,displayName:nm};render()}catch(_){}
+   try{await sendVer()}catch(_){}render()}
+  else{await (auth.languageCode=LANG,F.sendPasswordResetEmail)(auth,em,{url:location.origin+location.pathname+'?rl='+LANG});msg.className='ok';msg.textContent='أرسلنا رابط الاسترجاع إلى بريدك. افحص البريد غير المرغوب أيضاً.'}
+ }catch(x){msg.textContent=AUERR[x?.code]||'حدث خطأ. أعد المحاولة.'}finally{go.disabled=false;signing=false}};
 function myName(){const n=cfg?.names||{};return n[LANG]||n[LANG==='en'?'ar':'en']||user?.displayName||''}
 
 let RP=null;
-try{let q=new URLSearchParams(location.search.replace(/&amp;/g,'&'));if(!q.get('oobCode')&&q.get('link')){try{const lu=new URL(decodeURIComponent(location.search.slice(location.search.indexOf('link=')+5)).replace(/&amp;/g,'&'));if(lu.searchParams.get('oobCode'))q=lu.searchParams}catch(_){}}const md=q.get('mode');if((md==='resetPassword'||md==='verifyEmail'||(md==='signIn'&&new URLSearchParams(location.search).get('vf')==='1'))&&q.get('oobCode')){RP={code:q.get('oobCode'),mode:md==='verifyEmail'?'verify':md==='signIn'?'vlink':'reset',href:location.href};let l=q.get('vl')||q.get('rl')||'';if(!l)try{const cu=new URL(q.get('continueUrl')||'',location.href).searchParams;l=cu.get('vl')||cu.get('rl')||''}catch(_){}if(l!=='en'&&l!=='ar')l=q.get('lang')||'';if(l==='en'||l==='ar'){if(l!==LANG){LANG=l;applyLang()}}}}catch(_){}
+try{let q=new URLSearchParams(location.search.replace(/&amp;/g,'&'));if(!q.get('oobCode')&&q.get('link')){try{const lu=new URL(decodeURIComponent(location.search.slice(location.search.indexOf('link=')+5)).replace(/&amp;/g,'&'));if(lu.searchParams.get('oobCode'))q=lu.searchParams}catch(_){}}const md=q.get('mode');if((md==='resetPassword'||md==='verifyEmail'||(md==='signIn'&&(q.get('vf')==='1'||/[?&]vf=1/.test(q.get('continueUrl')||''))))&&q.get('oobCode')){RP={code:q.get('oobCode'),mode:md==='verifyEmail'?'verify':md==='signIn'?'vlink':'reset',href:location.href};let l=q.get('vl')||q.get('rl')||'';if(!l)try{const cu=new URL(q.get('continueUrl')||'',location.href).searchParams;l=cu.get('vl')||cu.get('rl')||''}catch(_){}if(l!=='en'&&l!=='ar')l=q.get('lang')||'';if(l==='en'||l==='ar'){if(l!==LANG){LANG=l;applyLang()}}}}catch(_){}
 function npDone(ok,title,text,btn,fn){$('#auF').hidden=true;$('#auForgot').hidden=true;$('.auSw').hidden=true;const d=$('#auDone');d.hidden=false;$('#auDk').className='dk'+(ok?'':' bad');$('#auDk').innerHTML=ok?'<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':'<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round"><path d="M12 7v6M12 17h.01"/></svg>';$('#auDt').textContent=title;$('#auDp').textContent=text;$('#auDb').textContent=btn;$('#auDb').onclick=fn}
 function rpEnd(){RP=null;try{history.replaceState(null,'',location.pathname+'#home')}catch(_){}}
 
@@ -812,7 +821,7 @@ async function vfStart(){vfLoading();bootDone();
  const go=()=>{RP=null;location.replace(location.pathname+'#home')};
  try{await F.applyActionCode(auth,RP.code);try{if(auth.currentUser)await F.reload(auth.currentUser)}catch(_){}$('#auSub').textContent='';
   npDone(true,'تم تأكيد بريدك','شكراً لك. يمكنك الآن متابعة استخدام ميزانيتي.','متابعة',go)}
- catch(x){$('#auSub').textContent='';npDone(false,'تعذّر تأكيد البريد','الرابط قديم أو استُخدم من قبل. إن لم يكن بريدك مؤكَّداً بعد، اطلب رابطاً جديداً من الموقع.','فتح ميزانيتي',go)}}
+ catch(x){try{await auth.authStateReady?.();if(auth.currentUser){await F.reload(auth.currentUser);if(auth.currentUser.emailVerified){$('#auSub').textContent='';return npDone(true,'تم تأكيد بريدك','شكراً لك. يمكنك الآن متابعة استخدام ميزانيتي.','متابعة',go)}}}catch(_){}$('#auSub').textContent='';npDone(false,'تعذّر تأكيد البريد','الرابط قديم أو استُخدم من قبل. إن لم يكن بريدك مؤكَّداً بعد، اطلب رابطاً جديداً من الموقع.','فتح ميزانيتي',go)}}
 
 let VL=false;
 function vfLoading(){showAuth('np');$('#auF').hidden=true;$('.auSw').hidden=true;$('#auForgot').hidden=true;$('#auDone').hidden=true;$('#auth h2').textContent='ميزانيتي';$('#auSub').textContent='جارٍ تأكيد بريدك…'}
@@ -824,7 +833,7 @@ async function vlComplete(em,fresh){try{await F.signInWithEmailLink(auth,em,RP.h
   npDone(false,'تعذّر تأكيد البريد','الرابط قديم أو استُخدم من قبل. إن لم يكن بريدك مؤكَّداً بعد، اطلب رابطاً جديداً من الموقع.','فتح ميزانيتي',()=>{RP=null;location.replace(location.pathname+'#home')})}}
 async function vlStart(){vfLoading();bootDone();
  try{if(!F.isSignInWithEmailLink(auth,RP.href))throw 0}catch(_){return vlComplete('',false)}
- try{await auth.authStateReady?.()}catch(_){}const cu=auth.currentUser,ve=(()=>{try{return new URLSearchParams(location.search).get('ve')||''}catch(_){return ''}})();
+ try{await auth.authStateReady?.()}catch(_){}const cu=auth.currentUser,ve=(()=>{try{const p=new URLSearchParams(location.search);return p.get('ve')||new URL(p.get('continueUrl')||'',location.href).searchParams.get('ve')||''}catch(_){return ''}})();
  if(cu?.email&&(!ve||cu.email.toLowerCase()===ve.toLowerCase()))return vlComplete(cu.email,false);
  if(cu?.email&&ve){$('#auSub').textContent='';return npDone(false,'هذا الرابط لحساب آخر','أنت مسجّل الدخول بحساب مختلف عن الحساب الذي أُرسل إليه هذا الرابط. لم يتغيّر شيء في حسابك.','متابعة',()=>{RP=null;location.replace(location.pathname+'#home')})}
  let em=ve;try{em=em||localStorage.getItem('mz_vfemail')||''}catch(_){}
@@ -843,7 +852,7 @@ async function npSubmit(){const p=$('#auPass').value,p2=$('#auPass2').value;$('#
 
 async function clearLocal(){try{await F.terminate(fs);await F.clearIndexedDbPersistence(fs)}catch(_){}}
 
-const BUILD='20261223143059';
+const BUILD='20261223180208';
 let updShown=false;
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).build;if(!v||v===BUILD)return;
  const busy=!!form||dirty||lookDirty||!!W||!$('#auth').hidden&&($('#auEmail').value||$('#auPass').value);
@@ -912,7 +921,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,a')
   edOpen=null;edJ=null;try{await saveJams(list);toast('تم حفظ إعدادات الجمعية')}catch(_){}render();return}
  if(d.act==='lang'){setLang(LANG==='en'?'ar':'en');return}
  if(d.act==='signout'){if(await ask('تسجيل الخروج من هذا الجهاز؟','خروج'))await signOutNow();return}
- if(d.act==='pwreset'){try{await (auth.languageCode=LANG,F.sendPasswordResetEmail)(auth,user.email,{url:location.origin+location.pathname+'?rl='+LANG,handleCodeInApp:true});toast('أرسلنا رابط تغيير كلمة السر إلى بريدك')}catch(_){toast('تعذّر الإرسال. أعد المحاولة.')}return}
+ if(d.act==='pwreset'){try{await (auth.languageCode=LANG,F.sendPasswordResetEmail)(auth,user.email,{url:location.origin+location.pathname+'?rl='+LANG});toast('أرسلنا رابط تغيير كلمة السر إلى بريدك')}catch(_){toast('تعذّر الإرسال. أعد المحاولة.')}return}
  if(d.act==='delacc'){await deleteAccount();return}
  if(d.w){await wizAct(d.w,t);return}
  if(t.id==='mk'){const y=new Date().getFullYear();await write('cfg/main',()=>db.doc('cfg/main').set({periods:{[y]:{months:ALLM,items:[],caps:[]}},goal:0,jam:{}}));return}
@@ -960,9 +969,9 @@ async function saveLook(){const t={...theme};applyTheme(t);lookDirty=false;try{a
 function undoLook(){applyTheme(savedTheme||{color:'green',mode:'auto'});lookDirty=false;render()}
 async function act(a,d){
  if(a==='wnok'){cfg.wn=WNV;render();write('cfg/main',()=>db.doc('cfg/main').update({wn:WNV})).catch(()=>{});return}
- if(a==='vres'){const last=+localStorage.getItem('mz_vsent')||0,w=Math.ceil((60000-(Date.now()-last))/1000);if(w>0){toast(LANG==='en'?`You can resend in ${w} seconds.`:`يمكنك إعادة الإرسال بعد ${w} ثانية.`);return}
-  try{auth.languageCode=LANG;await F.sendSignInLinkToEmail(auth,auth.currentUser.email,{url:location.origin+location.pathname+'?vl='+LANG+'&vf=1&ve='+encodeURIComponent(auth.currentUser.email),handleCodeInApp:true});localStorage.setItem('mz_vfemail',auth.currentUser.email);localStorage.setItem('mz_vsent',String(Date.now()));toast(LANG==='en'?'We sent the link again.':'أرسلنا الرابط مرة أخرى.')}
-  catch(x){toast(x?.code==='auth/too-many-requests'?(LANG==='en'?'Too many requests. Try again later.':'طلبات كثيرة. حاول لاحقاً.'):(LANG==='en'?"Couldn't send. Try again.":'تعذّر الإرسال. حاول مرة أخرى.'))}return}
+ if(a==='vres'){const last=vFail?0:+localStorage.getItem('mz_vsent')||0,w=Math.ceil((60000-(Date.now()-last))/1000);if(w>0){toast(LANG==='en'?`You can resend in ${w} seconds.`:`يمكنك إعادة الإرسال بعد ${w} ثانية.`);return}
+  try{auth.languageCode=LANG;await sendVer();render();toast(LANG==='en'?'We sent the link again.':'أرسلنا الرابط مرة أخرى.')}
+  catch(x){render();toast(x?.code==='auth/too-many-requests'?(LANG==='en'?'Too many requests. Try again later.':'طلبات كثيرة. حاول لاحقاً.'):(LANG==='en'?"Couldn't send. Try again.":'تعذّر الإرسال. حاول مرة أخرى.'))}return}
  if(a==='vchk'){if(await verRefresh())toast(LANG==='en'?'Your email is confirmed. Thank you!':'تم تأكيد بريدك، شكراً لك.');else toast(LANG==='en'?"Not confirmed yet. Open the link in our email, then tap “I've confirmed”.":'لم يُؤكَّد بعد. افتح الرابط في رسالتنا ثم اضغط «أكّدته».');return}
  if(a==='fbagain'){fbSent=false;fbDraft='';render();return}
  if(a==='fbsend'){const t=($('#fbTx')?.value||'').trim();fbDraft=t;if(t.length<5){$('#fbMsg').textContent=LANG==='en'?'Write your message first.':'اكتب رسالتك أولاً.';$('#fbTx').focus();return}
@@ -1037,7 +1046,7 @@ async function start(h){route();
  }catch(e){err='تعذّر تحميل الموقع. تأكد من الاتصال بالإنترنت ثم أعد فتح الصفحة.';render();return}
  if(RP)rpStart();
  F.onAuthStateChanged(auth,u=>{if(RP)return;unsubs.forEach(f=>{try{f()}catch(_){}});unsubs=[];dataFor='';denied=0;user=u;resetData();
-  if(!u){bootDone();S.route='home';stk.length=0;try{history.replaceState(null,'','#home')}catch(_){}showAuth('in');render();return}$('#auth').hidden=true;syncScroll();if(user.emailVerified)goData(h);else{render();setTimeout(()=>verRefresh(),400)}h=null})}
+  if(!u){bootDone();S.route='home';stk.length=0;try{history.replaceState(null,'','#home')}catch(_){}showAuth('in');render();return}$('#auth').hidden=true;syncScroll();if(user.emailVerified)goData(h);else{render();setTimeout(()=>verRefresh(),400);const id=user.uid;setTimeout(()=>autoVer(id),3000)}h=null})}
 /* the token keeps an old email_verified=false for up to an hour after confirming, so renew it once */
 async function freshTok(force){const cu=auth?.currentUser;if(!cu)return;const k='mz_evt_'+cu.uid;try{if(!force&&localStorage.getItem(k)==='1')return}catch(_){}
  await Promise.race([(async()=>{try{let r=await F.getIdTokenResult(cu,!!force);if(r?.claims?.email_verified!==true)r=await F.getIdTokenResult(cu,true);if(r?.claims?.email_verified===true)localStorage.setItem(k,'1')}catch(_){}})(),new Promise(r=>setTimeout(r,6000))])}
