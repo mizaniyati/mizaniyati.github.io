@@ -305,6 +305,8 @@ function logList(){const c=calc(S.y,S.m);const q=qtxt.trim();
   return `<p class="mut">${N(F.length)} بند</p>`+F.map(i=>{const w=whenTxt(AT[i.id]);const out=i.type==='exp';return `<div class="tx"><div class="txm"><span class="dot fx">${FXI}</span><span class="nm"><b>${esc(i.name)}</b><small class="wh"><span>بند ثابت${w?' · '+esc(w.day):' · بدون وقت محفوظ'}</span>${w?`<span class="tm">${esc(w.tm)}</span>`:''}</small></span><span class="a ${out?'exp':'inc'}"><span class="num">${out?'−':'+'}${esc(nf.format(+i.amount||0))}</span></span></div></div>`}).join('')}let L=c.t.filter(e=>e.k!=='sav').filter(e=>S.f==='all'||e.k===S.f).filter(e=>!S.lc||(e.cat||'').trim()===S.lc).filter(e=>!q||(e.cat||'').includes(q)||(e.note||'').includes(q)).sort((a,b)=>(b.ts||0)-(a.ts||0));
  if(!L.length)return S.f==='all'&&!S.lc&&!q?emptyIll('لا توجد تسجيلات لهذا الشهر بعد','سجّل أول مصروف أو دخل، وسيظهر هنا.','<button class="btn p" data-add="exp">+ مصروف</button>'):'<p class="empty">لا توجد نتائج مطابقة.</p>';
  const tot=L.reduce((s,e)=>s+(e.k==='exp'?-1:1)*(+e.amount||0),0);
+ if(DK()){const s=S.ls||{k:'d',d:-1};if(s.k==='a')L.sort((a,b)=>((+a.amount||0)-(+b.amount||0))*s.d);else if(s.d>0)L.reverse();
+  return `<p class="mut dkn"><span>${N(L.length)} تسجيل</span>${S.f!=='all'||S.lc||q?`<span class="r"><span>المجموع</span> <b class="num" dir="ltr">${tot<0?'−':tot>0?'+':''}${esc(nf.format(Math.abs(tot)))}</b></span>`:''}</p>${dkT(L,true)}`}
  return `<div class="ltot"><span>${N(L.length)} تسجيل · المجموع</span><b class="num" dir="ltr">${tot<0?'−':tot>0?'+':''}${esc(nf.format(Math.abs(tot)))}</b></div>${L.map(e=>txRow(e)).join('')}`}
 V.year=()=>{const ys=years();if(!ys.includes(S.yy))S.yy=S.y;const y=S.yy,Y=yearCalc(y);
  const mx=Math.max(1,...Y.r.map(x=>Math.abs(x.net)));
@@ -387,6 +389,34 @@ V.prefs=()=>{if(!D)D=structuredClone(cfg);const ys=Object.keys(D.periods).map(Nu
  <section class="card"><h2>حذف سنة ${y}</h2><p class="mut">يحذف بنود هذه السنة وسقوفها من الإعدادات. التسجيلات نفسها لا تُحذف.</p><button class="btn d" data-act="delyear">حذف سنة ${y}</button></section>
  ${dirty?'<div class="savebar"><div><span>لديك تغييرات غير محفوظة</span><button class="btn" data-act="undo">تراجع</button><button class="btn p" data-act="save">حفظ</button></div></div>':''}`};
 
+/* ---------- desktop views (>=1160px) ---------- */
+const DKQ=matchMedia('(min-width:1160px)');const DK=()=>DKQ.matches;
+DKQ.addEventListener?.('change',()=>render());
+const DKP=new Set();
+document.addEventListener('click',e=>{const b=e.target.closest?.('.dku [data-paid]');if(b)DKP.add(K(S.y,S.m)+'|'+b.dataset.paid)},true);
+document.addEventListener('click',e=>{const r=e.target.closest?.('tr[data-dtr]');if(r&&!e.target.closest('button')&&!String(getSelection?.()||''))r.querySelector('button').click();
+ const h=e.target.closest?.('[data-lsort]');if(h){const k=h.dataset.lsort;S.ls=S.ls?.k===k?{k,d:-S.ls.d}:{k,d:-1};$('#list').innerHTML=logList();$(`[data-lsort="${k}"]`)?.focus()}});
+function dkT(L,sort){const s=S.ls||{k:'d',d:-1},th=(k,t,c)=>sort?`<th scope="col" class="${c||''}" aria-sort="${s.k===k?(s.d<0?'descending':'ascending'):'none'}"><button type="button" data-lsort="${k}"><span>${t}</span><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" class="${s.k===k?'on':''}${s.k===k&&s.d>0?' up':''}"><path d="M6 9l6 6 6-6"/></svg></button></th>`:`<th scope="col" class="${c||''}">${t}</th>`;
+ return `<table class="dkt"><thead><tr>${th('d','التاريخ')}<th scope="col">التصنيف</th><th scope="col">الملاحظة</th>${th('a','المبلغ','a')}</tr></thead><tbody>${L.map(e=>{const w=whenTxt(e.ts);return `<tr data-dtr><td class="d">${w?`<span>${esc(w.day)}</span><small class="tm">${esc(w.tm)}</small>`:`<span>${esc(ml(e.y,e.m))}</span>`}</td><td><button type="button" data-tx="${esc(e.id)}"><i class="${esc(e.k)}" aria-hidden="true"></i><span>${esc(e.cat||KN[e.k])}</span></button></td><td class="n">${esc(e.note||'')}</td><td class="a ${esc(e.k)}"><bdi class="num" dir="ltr">${e.k==='exp'?'−':'+'}${esc(nf.format(Math.abs(+e.amount||0)))}</bdi></td></tr>`}).join('')}</tbody></table>`}
+const dkF=h=>{const t=document.createElement('template');t.innerHTML=h;return t.content},dkO=e=>e?e.outerHTML:'';
+const VD={};
+VD.home=()=>{const f=dkF(V.home()),q=s=>f.querySelector(s),c=calc(S.y,S.m),hero=q('.hero'),tiles=q('.tl3'),qk=q('.qk'),caps=q('.hs>.sec'),sum=[...f.children].pop(),top=[];caps?.classList.add('dkc');
+ for(const e of [...f.children]){if(e===tiles)break;if(e!==hero&&!e.classList.contains('hi'))top.push(e)}
+ const rec=c.t.filter(e=>e.k!=='sav').sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,8),ex=c.items.filter(i=>i.type==='exp'),un=ex.filter(i=>!c.pd.has(i.id)),sh=ex.filter(i=>!c.pd.has(i.id)||DKP.has(K(S.y,S.m)+'|'+i.id));
+ const more=f.querySelector('.hs>.sec:last-child .sh .lnk');
+ const due=!ex.length?'':`<section class="sec dku"><div class="sh"><h2>لم يُدفع بعد</h2><a class="lnk sm" href="#fixed">${un.length?`<span>المتبقي</span> ${N(sum0(un))}`:'<span>البنود الثابتة</span>'}</a></div>${sh.length?sh.slice(0,7).map(i=>{const on=c.pd.has(i.id);return `<button type="button" class="it ${on?'on':''}" data-paid="${esc(i.id)}" aria-pressed="${on}"><span class="ck">${on?'✓':''}</span><span class="nm"><b>${esc(i.name)}</b></span>${N(i.amount)}</button>`}).join('')+(sh.length>7?`<a class="lnk" href="#fixed">عرض الكل</a>`:''):'<p class="mut dkok">دُفعت كل الالتزامات لهذا الشهر.</p>'}</section>`;
+ return `<div class="dkw">${dkO(q('.hi'))}${top.map(dkO).join('')}<div class="dkh">${dkO(hero)}${dkO(tiles)}</div><div class="dkg"><div class="dkm"><section class="sec"><div class="sh"><h2>آخر التسجيلات</h2>${dkO(more)}</div>${rec.length?dkT(rec):emptyIll('لا توجد تسجيلات لهذا الشهر بعد','سجّل أول مصروف أو دخل من «تسجيل جديد».')}</section>${dkO(caps)}${dkO(sum)}</div><div class="dks">${dkO(qk)}${due}</div></div></div>`};
+const sum0=L=>L.reduce((s,i)=>s+(+i.amount||0),0);
+VD.log=()=>{const f=dkF(V.log()),card=f.querySelector('.card'),tip=[...f.children].filter(e=>e!==card),c=calc(S.y,S.m),cb=catBars(c);
+ return `<div class="dkw">${tip.map(dkO).join('')}<div class="dkg"><div class="dkm">${dkO(card)}</div><div class="dks"><section class="card dkz"><h2>مجموع تسجيلات الشهر</h2><ul class="rows"><li class="dkx"><span>المصروفات</span>${N(c.vexp)}</li><li class="dki"><span>الدخل</span>${N(c.vinc)}</li>${c.sav?`<li class="s"><span>الادخار</span>${N(c.sav)}</li>`:''}</ul></section>${cb?`<section class="card">${cb}</section>`:''}</div></div></div>`};
+VD.fixed=()=>{const f=dkF(V.fixed()),g=f.querySelector('.grid.two');if(!g)return V.fixed();const card=f.querySelector(':scope>.card')||[...f.children].find(e=>e.classList.contains('card')),tip=[...f.children].filter(e=>e!==card&&e!==g);
+ return `<div class="dkw">${tip.map(dkO).join('')}<div class="dkg"><div class="dkm"><div class="dkf n${g.children.length}">${g.innerHTML}</div></div><div class="dks">${dkO(card)}</div></div></div>`};
+/* keyboard: N = new entry, Enter = save */
+addEventListener('keydown',e=>{if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;const t=e.target,tag=t?.tagName;
+ if(e.key==='Enter'&&form&&DK()&&tag==='INPUT'&&t.closest('#sheet')&&t.id!=='fDt'&&!e.repeat){e.preventDefault();$('#fSave').click();return}
+ if(e.code!=='KeyN'||e.shiftKey||e.repeat||!DK()||form||!cfg||!user?.emailVerified||(sec&&locked)||window.MZI?.on()||/^(INPUT|TEXTAREA|SELECT)$/.test(tag||'')||t?.isContentEditable||!$('#auth').hidden)return;
+ if([...document.querySelectorAll('[role=dialog],.ov,.mo-d')].some(x=>x.id!=='boot'&&x.offsetParent!==null)||['#as','#mp','#cf','#chs','#amd','#qs','#um'].some(s=>$(s)&&!$(s).hidden))return;
+ e.preventDefault();openForm({})});
 function draw(){chC=null;const v=$('#view');if(err||(cfgOk&&secOk))introGo();
  if(err){v.innerHTML=`<section class="card"><p>${esc(err)}</p></section>`;return}
  if(user&&!user.emailVerified&&auth?.currentUser?.uid===user.uid&&auth.currentUser.emailVerified){user=auth.currentUser;goData()}document.body.classList.toggle('vgate',!!(user&&!user.emailVerified));if(user&&!user.emailVerified){bootDone();$('#lock').hidden=true;$('#ms').hidden=true;v.innerHTML=verGate();return}
@@ -398,7 +428,7 @@ function draw(){chC=null;const v=$('#view');if(err||(cfgOk&&secOk))introGo();
  $('#ms').hidden=!hasM;if(hasM){$('#mLbl').innerHTML=(LANG==='en'?(()=>{try{return new Intl.DateTimeFormat('en-US',{month:'short',year:'numeric'}).format(new Date(S.y,S.m-1,1))}catch(_){return ml(S.y,S.m)}})():`<span class="mwd">شهر </span>${S.m} · ${S.y}`)+' ▾';const L=allYM(),i=L.findIndex(([y,m])=>y===S.y&&m===S.m);$('#mPrev').disabled=false;$('#mNext').disabled=false}
  document.querySelectorAll('#nav a[data-r]').forEach(a=>a.toggleAttribute('aria-current',a.dataset.r===r||(a.dataset.r==='more'&&['year','savings','jamiya','prefs','backup','sec','look','account','privacy','terms','feedback','quick'].includes(r)&&!(r==='savings'&&document.body.classList.contains('nofx')))));
  if(S.y==null&&r!=='prefs'&&r!=='backup'){v.innerHTML='<section class="card"><p>لا توجد أشهر في الإعدادات. أضف سنة من الإعدادات.</p><a class="lnk" href="#prefs">الإعدادات<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round"><path d="M15 5l-7 7 7 7"/></svg></a></section>';return}
- const ae=document.activeElement,aid=ae?.id;v.innerHTML=V[r]();motion(r,v);if(aid==='q'){const q=$('#q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
+ const ae=document.activeElement,aid=ae?.id;v.innerHTML=(DK()&&VD[r]||V[r])();motion(r,v);if(aid==='q'){const q=$('#q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
 /* ---------- quick entry ---------- */
 const QCASH='<svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v.01M18 14.5v.01"/></svg>';
 const QBOLT='<svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/></svg>';
@@ -849,7 +879,7 @@ async function npSubmit(){const p=$('#auPass').value,p2=$('#auPass2').value;$('#
 
 async function clearLocal(){try{await F.terminate(fs);await F.clearIndexedDbPersistence(fs)}catch(_){}}
 
-const BUILD='20261225052013';
+const BUILD='20261225152304';
 let updShown=false;
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).build;if(!v||v===BUILD)return;
  const busy=!!form||dirty||lookDirty||!!W||!$('#auth').hidden&&($('#auEmail').value||$('#auPass').value);
