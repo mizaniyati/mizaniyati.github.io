@@ -105,7 +105,7 @@ let lookDirty=false,savedTheme=null;
 function applyTheme(t,keep=true){if(t&&PALOLD[t.color])t={...t,color:PALOLD[t.color]};theme={color:PAL[t?.color]?t.color:'green',mode:['light','dark'].includes(t?.mode)?t.mode:'auto'};const p=PAL[theme.color],st=document.documentElement.style;
  [['--aL',1],['--aD',2],['--hL',3],['--hD',4],['--sL',5],['--sD',6],['--bD',7],['--tc',3]].forEach(([k,i])=>st.setProperty(k,p[i]));try{document.querySelector('meta[name=theme-color]')?.setAttribute('content',p[3])}catch(_){}
  if(theme.mode==='auto')delete document.documentElement.dataset.m;else document.documentElement.dataset.m=theme.mode;
- if(keep){savedTheme={...theme};try{localStorage.setItem('mz_theme',JSON.stringify(theme))}catch(_){}}}
+ if(keep){savedTheme={...theme};try{localStorage.setItem('mz_theme',JSON.stringify(theme));localStorage.setItem('mz_tc',p[3])}catch(_){}}}
 try{applyTheme(JSON.parse(localStorage.getItem('mz_theme')||'null'))}catch(_){applyTheme(null)}
 let edOpen=null,openIt=new Set(),actId=null;let reo=false,lastMv=null,csort=(()=>{try{return localStorage.getItem('mz_csort')||'near'}catch(_){return 'near'}})();
 const LS={get:k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(_){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}}};
@@ -387,7 +387,7 @@ V.prefs=()=>{if(!D)D=structuredClone(cfg);const ys=Object.keys(D.periods).map(Nu
  <section class="card"><h2>حذف سنة ${y}</h2><p class="mut">يحذف بنود هذه السنة وسقوفها من الإعدادات. التسجيلات نفسها لا تُحذف.</p><button class="btn d" data-act="delyear">حذف سنة ${y}</button></section>
  ${dirty?'<div class="savebar"><div><span>لديك تغييرات غير محفوظة</span><button class="btn" data-act="undo">تراجع</button><button class="btn p" data-act="save">حفظ</button></div></div>':''}`};
 
-function draw(){chC=null;const v=$('#view');if(err||(cfgOk&&secOk))bootDone();
+function draw(){chC=null;const v=$('#view');if(err||(cfgOk&&secOk))introGo();
  if(err){v.innerHTML=`<section class="card"><p>${esc(err)}</p></section>`;return}
  if(user&&!user.emailVerified&&auth?.currentUser?.uid===user.uid&&auth.currentUser.emailVerified){user=auth.currentUser;goData()}document.body.classList.toggle('vgate',!!(user&&!user.emailVerified));if(user&&!user.emailVerified){bootDone();$('#lock').hidden=true;$('#ms').hidden=true;v.innerHTML=verGate();return}
  if(!cfgOk||!secOk){if(!v.querySelector('.skw'))v.innerHTML='<div class="skw" aria-label="جارٍ تحميل بياناتك" role="status"><div class="sk" style="height:200px;margin-bottom:16px"></div><div class="grid two"><div class="sk" style="height:280px"></div><div class="sk" style="height:280px"></div></div></div>';return}
@@ -448,7 +448,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-qt],
 /* ---------- motion: first view of Home / Year only ---------- */
 const MOT={},MD=1000;
 const calmM=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(_){return true}};
-function motion(r,v){v.classList.remove('mo');if(r!=='home'&&r!=='year')return;if(calmM())return;
+function motion(r,v){v.classList.remove('mo');if(r!=='home'&&r!=='year')return;if(calmM()||window.MZI?.busy())return;
  const now=performance.now();if(MOT[r]==null)MOT[r]=now;const t0=MOT[r],el=now-t0;if(el>=MD+600)return;
  v.classList.add('mo');v.style.setProperty('--el',(-Math.round(el))+'ms');
  clearTimeout(motion.t);motion.t=setTimeout(()=>v.classList.remove('mo'),MD+700-el);
@@ -852,20 +852,20 @@ async function npSubmit(){const p=$('#auPass').value,p2=$('#auPass2').value;$('#
 
 async function clearLocal(){try{await F.terminate(fs);await F.clearIndexedDbPersistence(fs)}catch(_){}}
 
-const BUILD='20261224121129';
+const BUILD='20261225044543';
 let updShown=false;
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).build;if(!v||v===BUILD)return;
  const busy=!!form||dirty||lookDirty||!!W||!$('#auth').hidden&&($('#auEmail').value||$('#auPass').value);
- if(!busy&&document.visibilityState==='visible'){location.reload();return}
- if(!updShown){updShown=true;const b=document.createElement('div');b.className='updb';b.setAttribute('role','status');b.innerHTML=`<span>${LANG==='en'?'A new version is available':'نسخة جديدة متاحة'}</span><button type="button">${LANG==='en'?'Update':'تحديث'}</button>`;b.querySelector('button').onclick=()=>location.reload();document.body.appendChild(b)}}catch(_){}}
+ if(!busy&&!window.MZI?.on()&&document.visibilityState==='visible'){reloadQ();return}
+ if(!updShown){updShown=true;const b=document.createElement('div');b.className='updb';b.setAttribute('role','status');b.innerHTML=`<span>${LANG==='en'?'A new version is available':'نسخة جديدة متاحة'}</span><button type="button">${LANG==='en'?'Update':'تحديث'}</button>`;b.querySelector('button').onclick=()=>reloadQ();document.body.appendChild(b)}}catch(_){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 setInterval(checkUpdate,30*60*1000);setTimeout(checkUpdate,4000);
 
-async function signOutNow(){try{ss.set('mz_seen','0')}catch(_){}await F.signOut(auth);await clearLocal();location.reload()}
+async function signOutNow(){try{ss.set('mz_seen','0')}catch(_){}await F.signOut(auth);await clearLocal();reloadQ()}
 async function deleteAccount(){if(!await ask('سيتم حذف حسابك وكل بياناتك نهائياً، ولا يمكن التراجع. هل أنت متأكد؟','حذف نهائي'))return;
  const pr=$('#accMsg');const say=t=>{if(pr)pr.textContent=t};say('جارٍ حذف البيانات…');
  try{for(const c of ['tx','paid','feedback','errors']){for(const id of await db.collection(c).list())await db.doc(c+'/'+id).delete()}
-  await db.doc('cfg/main').delete();await db.doc('sec/pin').delete();await F.deleteUser(auth.currentUser);toast('تم حذف الحساب');await clearLocal();setTimeout(()=>location.reload(),1200)}
+  await db.doc('cfg/main').delete();await db.doc('sec/pin').delete();await F.deleteUser(auth.currentUser);toast('تم حذف الحساب');await clearLocal();setTimeout(()=>reloadQ(),1200)}
  catch(x){say(x?.code==='auth/requires-recent-login'?'لأمانك، سجّل الخروج ثم ادخل من جديد، وبعدها احذف الحساب.':'تعذّر الحذف. أعد المحاولة.')}}
 const pinOk=p=>/^\d{4,6}$/.test(p);
 async function setPin(p){const salt=uid()+uid();const h=await hashPin(p,salt);await write('sec/pin',()=>db.doc('sec/pin').set({h,salt,len:p.length,after:sec?.after??5}))}
@@ -1036,8 +1036,17 @@ function mkDb(u){const base='users/'+u+'/';const W=x=>({exists:x.exists(),id:x.i
  return{doc(p){const r=F.doc(fs,base+p);return{onSnapshot:(cb,er)=>F.onSnapshot(r,{includeMetadataChanges:true},x=>cb(W(x)),er),set:d=>F.setDoc(r,d),update:d=>F.setDoc(r,d,{merge:true}),delete:()=>F.deleteDoc(r)}},
  collection(p){const r=F.collection(fs,base+p);return{onSnapshot:(cb,er)=>F.onSnapshot(r,x=>cb({docs:x.docs.map(d=>({id:d.id,data:()=>d.data()}))}),er),list:async()=>(await F.getDocs(r)).docs.map(d=>d.id)}}}}
 function resetData(){cfg=null;cfgOk=false;secOk=false;sec=null;tx=[];paid={};err='';D=null;dirty=false;locked=false;pinBuf='';S.y=null;S.m=null}
-function syncScroll(){const o=!$('#auth').hidden||!!$('#boot')&&!$('#boot').classList.contains('out')||!$('#lock').hidden;document.documentElement.classList.toggle('nos',o);if(o)window.scrollTo(0,0)}
-function bootDone(){const b=$('#boot');if(b&&!b.classList.contains('out')){b.classList.add('out');setTimeout(()=>{b.remove();syncScroll()},300)}syncScroll()}
+function syncScroll(){const o=!$('#auth').hidden||!$('#boot').classList.contains('out')&&!window.MZI?.opened()||!$('#lock').hidden;document.documentElement.classList.toggle('nos',o);if(o)window.scrollTo(0,0)}
+function bootDone(o){if(window.MZI)MZI.ready({after:introOpen,...o});else{const b=$('#boot');b.classList.add('out');b.hidden=true}syncScroll()}
+/* the page is uncovered now: let Home count up where it can be seen */
+function introOpen(){if(cfg&&!locked&&S.route==='home'&&$('#auth').hidden&&!form){MOT.home=null;render()}}
+/* data is ready: PIN first, welcome card once for a new account, otherwise straight in */
+function introGo(){if(err)return bootDone();try{localStorage.setItem('mz_lk',sec?'1':'')}catch(_){}
+ if(sec&&locked){if(window.MZI)MZI.hold();else bootDone();return}
+ if(!cfg&&user?.emailVerified){const k='mz_wel_'+user.uid;let was=true;try{was=!!localStorage.getItem(k);localStorage.setItem(k,'1')}catch(_){}if(!was)return bootDone({name:String(myName()||'').trim().split(/\s+/)[0].slice(0,18)})}
+ bootDone()}
+/* reloads made by the site itself open without the animation */
+function reloadQ(){try{sessionStorage.setItem('mz_noi','1')}catch(_){}location.reload()}
 async function start(h){route();
  try{const k=Object.keys(localStorage).some(x=>x.startsWith('firebase:authUser:'));if(!k||RP){if(RP&&RP.mode!=='reset')vfLoading();else showAuth(RP?'np':'in');bootDone()}}catch(_){}
  try{const[A,Au,Fs]=await Promise.all([import(FBU+'firebase-app.js'),import(FBU+'firebase-auth.js'),import(FBU+'firebase-firestore.js')]);F={...Au,...Fs};
@@ -1046,7 +1055,7 @@ async function start(h){route();
  }catch(e){err='تعذّر تحميل الموقع. تأكد من الاتصال بالإنترنت ثم أعد فتح الصفحة.';render();return}
  if(RP)rpStart();
  F.onAuthStateChanged(auth,u=>{if(RP)return;unsubs.forEach(f=>{try{f()}catch(_){}});unsubs=[];dataFor='';denied=0;user=u;resetData();
-  if(!u){bootDone();S.route='home';stk.length=0;try{history.replaceState(null,'','#home')}catch(_){}showAuth('in');render();return}$('#auth').hidden=true;syncScroll();if(user.emailVerified)goData(h);else{render();setTimeout(()=>verRefresh(),400);const id=user.uid;setTimeout(()=>autoVer(id),3000)}h=null})}
+  if(!u){bootDone();S.route='home';stk.length=0;try{history.replaceState(null,'','#home')}catch(_){}showAuth('in');render();return}if(u.emailVerified&&!$('#auth').hidden)window.MZI?.play();$('#auth').hidden=true;syncScroll();if(user.emailVerified)goData(h);else{render();setTimeout(()=>verRefresh(),400);const id=user.uid;setTimeout(()=>autoVer(id),3000)}h=null})}
 /* the token keeps an old email_verified=false for up to an hour after confirming, so renew it once */
 async function freshTok(force){const cu=auth?.currentUser;if(!cu)return;const k='mz_evt_'+cu.uid;try{if(!force&&localStorage.getItem(k)==='1')return}catch(_){}
  await Promise.race([(async()=>{try{let r=await F.getIdTokenResult(cu,!!force);if(r?.claims?.email_verified!==true)r=await F.getIdTokenResult(cu,true);if(r?.claims?.email_verified===true)localStorage.setItem(k,'1')}catch(_){}})(),new Promise(r=>setTimeout(r,6000))])}
