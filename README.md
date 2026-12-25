@@ -40,6 +40,7 @@
 | `css/app.css` | كل التنسيق. الترتيب مهم: القواعد اللاحقة تغلب السابقة |
 | `js/app.js` | منطق التطبيق: الحسابات، الشاشات، المزامنة مع Firebase، القفل |
 | `js/i18n.js` | الترجمة إلى الإنجليزية، وأسماء الأشهر والأيام |
+| `js/intro.js` | حركة الفتح: المحفظة والعملة وبطاقة الترحيب |
 | `config.js` | إعدادات مشروع Firebase |
 | `firestore.rules` | قواعد حماية قاعدة البيانات (تُنشر من لوحة Firebase) |
 | `version.json` | رقم النسخة الحالية، يقارنه التطبيق ليحدّث نفسه |
@@ -84,6 +85,7 @@ Plain HTML, CSS and JavaScript (no build step) on GitHub Pages, with Firebase Au
 | `css/app.css` | All styles. Order matters: later rules override earlier ones |
 | `js/app.js` | App logic: calculations, screens, Firebase sync, PIN lock |
 | `js/i18n.js` | English translations, month and day names |
+| `js/intro.js` | Opening animation: wallet, coin and welcome card |
 | `config.js` | Firebase project settings |
 | `firestore.rules` | Database security rules (published from the Firebase console) |
 | `version.json` | Current build number; the app compares it to update itself |
