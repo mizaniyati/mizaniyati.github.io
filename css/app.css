@@ -273,3 +273,10 @@ html[dir=rtl] #auth{background:radial-gradient(62% 78% at 30% 62%,color-mix(in s
 @media(max-width:360px){.ed.ct .in::placeholder{font-size:12.5px}.ed.ct .in{padding-inline:8px}}.ra small{color:var(--mut)}.ctn{margin:4px 4px 16px}
 .dkpt{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.dkpt .chips{margin:0;flex:1}.dkpt .seg{margin:0;width:min(440px,100%)}
 @media(min-width:1280px){.dkcap .cth{display:none}}
+
+
+.wzh{font-size:16px;margin:14px 0 4px}.wzc{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 44px;gap:8px;font-size:13px;color:var(--mut);margin:0 2px 6px}
+.wz .row{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 44px}.wz .row.one{grid-template-columns:minmax(0,1fr) 44px}
+.wzx{display:flex;justify-content:space-between;align-items:center;width:100%;margin:18px 0 10px;padding:12px 14px;min-height:48px;border:1px solid var(--line);border-radius:12px;background:none;color:inherit;font:inherit;cursor:pointer}.wzx[aria-expanded=true] svg{transform:rotate(180deg)}
+.flh{display:flex;justify-content:space-between;align-items:center}.flh .lnk{min-height:36px;margin-top:8px}
+@media(max-width:400px){.wz .row .in::placeholder{font-size:14px}}@media(max-width:360px){.wz .row,.wzc{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) 44px;gap:5px}.wz .row [data-wv$=name]{font-size:14px}.wz .row .in::placeholder{font-size:12px}.wz .row .in{padding-inline:6px!important}}
