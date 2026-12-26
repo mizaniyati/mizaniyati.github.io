@@ -183,15 +183,17 @@ addEventListener('pagehide',()=>{for(const k of Object.keys(pend)){clearTimeout(
 
 /* ---------- ui helpers ---------- */
 
-let undoT=0;
+let undoT=0,undoE=0;function hideUndo(){clearTimeout(undoT);undoE=0;$('#undo').hidden=true}
+document.addEventListener('visibilitychange',()=>{if(undoE&&Date.now()>=undoE)hideUndo();if(ttE&&Date.now()>=ttE){ttE=0;$('#toast').hidden=true}});addEventListener('hashchange',()=>{if(undoE)hideUndo()});
 async function delTx(id){const x=tx.find(v=>v.id===id);if(!x)return;const data={...x};delete data.id;
  try{await write('tx/'+id,()=>db.doc('tx/'+id).delete())}catch(_){return}
  const lab=`${x.k==='sav'?(x.amount<0?(LANG==='en'?'Withdrawal':'سحب'):(LANG==='en'?'Deposit':'إيداع')):((LANG==='en'&&EN[x.cat])||x.cat||KN[x.k])} · ${nf.format(Math.abs(+x.amount||0))}`;
  const b=$('#undo');$('#undoT').textContent=LANG==='en'?`Deleted: ${lab}`:`تم حذف «${lab}»`;
  const ub=$('#undoB');ub.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;margin-inline-end:5px"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>'+(LANG==='en'?'Undo':'تراجع');
- $('#toast').hidden=true;b.hidden=false;clearTimeout(undoT);undoT=setTimeout(()=>b.hidden=true,6000);
+ $('#toast').hidden=true;b.hidden=false;clearTimeout(undoT);undoE=Date.now()+5000;undoT=setTimeout(hideUndo,5000);
  ub.onclick=async()=>{clearTimeout(undoT);b.hidden=true;try{await write('tx/'+id,()=>db.doc('tx/'+id).set(data));toast(LANG==='en'?'Entry restored':'تمت استعادة التسجيل')}catch(_){}}}
-let tt;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2600)}
+let tt,ttE=0;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);ttE=Date.now()+2600;tt=setTimeout(()=>{ttE=0;e.hidden=true},2600)}
+$('#toast').addEventListener('click',()=>{clearTimeout(tt);ttE=0;$('#toast').hidden=true});
 
 function choose(title,text,opts){return new Promise(r=>{$('#chsT').textContent=title;$('#chsP').textContent=text||'';const o=$('#chsO');o.innerHTML='';
  opts.forEach((x,i)=>{const b=document.createElement('button');b.type='button';b.innerHTML=`${esc(x.t)}${x.s?`<small>${esc(x.s)}</small>`:''}`;b.onclick=()=>done(i);o.appendChild(b)});
@@ -415,7 +417,7 @@ VD.fixed=()=>{const f=dkF(V.fixed()),g=f.querySelector('.grid.two');if(!g)return
 addEventListener('keydown',e=>{if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;const t=e.target,tag=t?.tagName;
  if(e.key==='Enter'&&form&&DK()&&tag==='INPUT'&&t.closest('#sheet')&&t.id!=='fDt'&&!e.repeat){e.preventDefault();$('#fSave').click();return}
  if(e.code!=='KeyN'||e.shiftKey||e.repeat||!DK()||form||!cfg||!user?.emailVerified||(sec&&locked)||window.MZI?.on()||/^(INPUT|TEXTAREA|SELECT)$/.test(tag||'')||t?.isContentEditable||!$('#auth').hidden)return;
- if([...document.querySelectorAll('[role=dialog],.ov,.mo-d')].some(x=>x.id!=='boot'&&x.offsetParent!==null)||['#as','#mp','#cf','#chs','#amd','#qs','#um'].some(s=>$(s)&&!$(s).hidden))return;
+ if([...document.querySelectorAll('[role=dialog],.ov,.mo-d')].some(x=>x.id!=='boot'&&x.offsetParent!==null)||['#as','#mp','#cf','#qx','#chs','#amd','#qs','#um'].some(s=>$(s)&&!$(s).hidden))return;
  e.preventDefault();openForm({})});
 function draw(){chC=null;const v=$('#view');if(err||(cfgOk&&secOk))introGo();
  if(err){v.innerHTML=`<section class="card"><p>${esc(err)}</p></section>`;return}
@@ -442,7 +444,7 @@ function quickHTML(){if(!cfg||cfg.qHide)return '';const L=qList(),en=LANG==='en'
 V.quick=()=>{const L=qList(),en=LANG==='en';
  return `<h2>التسجيل السريع</h2><section class="card"><div class="qsw"><span><b>إظهار في الرئيسية</b><small>صف الاختصارات تحت ملخص الشهر</small></span><button type="button" class="tgl" role="switch" aria-checked="${!cfg.qHide}" data-qhide="1" aria-label="إظهار في الرئيسية"></button></div></section>
  <section class="card"><h2>اختصاراتك</h2>${L.length?`<div class="qlist">${L.map((q,i)=>`<div class="qli"><span class="i ${q.k==='exp'?'e':'n'}">${QCASH}</span><button type="button" class="qln" data-qe="${esc(q.id)}" data-notr><b>${esc(q.name)}</b><small>${q.k==='exp'?(en?'Expense':'مصروف'):(en?'Income':'دخل')} · ${q.amt>0?`<span class="num">${N(q.amt)}</span>`:(en?'amount when you log':'المبلغ وقت التسجيل')}</small></button><button type="button" class="qmv" data-qmv="${i},-1" aria-label="${en?'Move up':'تحريك للأعلى'}" ${i?'':'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><button type="button" class="qmv" data-qmv="${i},1" aria-label="${en?'Move down':'تحريك للأسفل'}" ${i<L.length-1?'':'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>`).join('')}</div>`:'<p class="mut">لا توجد اختصارات بعد. أضف المصاريف أو الدخل الذي يتكرر معك كل يوم.</p>'}<button type="button" class="btn p qnew" data-qa="1">+ اختصار جديد</button></section>`};
-let qEd=null;const qBusy={};
+let qEd=null;
 function qOpen(id){const q=qList().find(x=>x.id===id);qEd=q?{...q}:{id:null,k:'exp',name:'',amt:0,cat:''};
  try{const c=curOf(cfg);const n=$('#qCu');n.textContent=c.sym;n.toggleAttribute('data-notr',c.code==='OTHER');if(c.code!=='OTHER'&&LANG==='en'&&EN[c.sym])n.textContent=EN[c.sym]}catch(_){}
  $('#qT').textContent=q?'تعديل الاختصار':'اختصار جديد';$('#qN').value=qEd.name;$('#qA').value=qEd.amt>0?qEd.amt:'';$('#qDel').hidden=!q;qPaint();$('#qs').hidden=false;setTimeout(()=>{if(!q)$('#qN').focus()},60)}
@@ -460,13 +462,22 @@ $('#qf').onsubmit=async e=>{e.preventDefault();if(!qEd)return;const name=$('#qN'
 $('#qDel').onclick=async()=>{if(!qEd?.id)return;const id=qEd.id,nm=qEd.name;if(!await ask(LANG==='en'?`Delete the “${nm}” shortcut? Entries you already logged stay.`:`حذف اختصار «${nm}»؟ التسجيلات السابقة تبقى كما هي.`,'حذف'))return;qClose();await qSaveList(qList().filter(x=>x.id!==id),'تم حذف الاختصار')};
 async function qTap(id,btn){const q=qList().find(x=>x.id===id);if(!q)return;
  if(!(q.amt>0)){$('#undo').hidden=true;openForm({k:q.k,cat:q.cat||'',note:q.name,lock:true});return}
- const nowT=Date.now();if(nowT-(qBusy[id]||0)<700)return;qBusy[id]=nowT;btn.classList.remove('hit');void btn.offsetWidth;btn.classList.add('hit');
- const tid=uid(),now=Date.now(),d=new Date(now),body={k:q.k,y:S.y,m:S.m,amount:+q.amt,cat:q.cat||'',note:q.name,ts:now,day:`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`},en=LANG==='en';
- const b=$('#undo');$('#undoT').textContent=en?`${q.k==='exp'?'Expense':'Income'} logged: ${q.name} ${nf.format(q.amt)}`:`سُجّل ${q.k==='exp'?'مصروف':'دخل'}: ${q.name} ${nf.format(q.amt)}`;
- const ub=$('#undoB');ub.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;margin-inline-end:5px"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>'+(en?'Undo':'تراجع');
- $('#toast').hidden=true;b.hidden=false;clearTimeout(undoT);undoT=setTimeout(()=>b.hidden=true,6000);
- let gone=false;ub.onclick=async()=>{clearTimeout(undoT);b.hidden=true;gone=true;try{await write('tx/'+tid,()=>db.doc('tx/'+tid).delete());toast(en?'Undone':'تم التراجع')}catch(_){}};
- try{await write('tx/'+tid,()=>db.doc('tx/'+tid).set(body))}catch(_){b.hidden=true}}
+ qConfirm(q,btn)}
+/* ask first: name, amount, category; warn on a repeat or when another month is open */
+function qConfirm(q,btn){const en=LANG==='en',x=$('#qx'),ex=q.k==='exp',n=qToday(q),d=new Date(),other=S.y!==d.getFullYear()||S.m!==d.getMonth()+1;hideUndo();
+ $('#qxT').textContent=ex?'تسجيل هذا المصروف؟':'تسجيل هذا الدخل؟';$('#qxN').textContent=q.name;
+ const a=$('#qxA');a.className='num '+(ex?'e':'n');a.innerHTML=`<bdi dir="ltr">${ex?'−':'+'}${esc(nf.format(+q.amt))}</bdi> <small>${esc(cuTxt())}</small>`;
+ $('#qxI').textContent=q.cat||'';$('#qxI').hidden=!q.cat||q.cat===q.name;
+ const w=$('#qxW'),t=[];if(other)t.push(en?`It will be added to ${mlE(S.y,S.m)}, not this month.`:`سيُضاف إلى شهر ${S.m} · ${S.y}، وليس الشهر الحالي.`);if(n)t.push(en?`You already logged it ${n===1?'once':n+' times'} today.`:n===1?'سجّلته اليوم مرة من قبل.':n===2?'سجّلته اليوم مرتين من قبل.':`سجّلته اليوم ${n} ${n<=10?'مرات':'مرة'} من قبل.`);w.textContent=t.join(' ');w.hidden=!t.length;w.setAttribute('data-notr','');
+ const ok=$('#qxOk');ok.textContent=ex?'تسجيل المصروف':'تسجيل الدخل';x.hidden=false;setTimeout(()=>{if(!x.hidden)ok.focus({preventScroll:true})},30);
+ const close=()=>{x.hidden=true;ok.onclick=$('#qxNo').onclick=$('#qxE').onclick=x.onclick=null;try{btn?.isConnected&&btn.focus({preventScroll:true})}catch(_){}};
+ $('#qxNo').onclick=close;x.onclick=e=>{if(e.target===x)close()};
+ $('#qxE').onclick=()=>{close();openForm({k:q.k,cat:q.cat||'',note:q.name,amount:String(q.amt)})};
+ ok.onclick=()=>{close();qAddNow(q)}}
+const cuTxt=()=>{const c=curOf(cfg);return LANG==='en'&&c.code!=='OTHER'&&EN[c.sym]||c.sym},mlE=(y,m)=>new Intl.DateTimeFormat('en-US',{month:'short',year:'numeric'}).format(new Date(y,m-1,1));
+async function qAddNow(q){const tid=uid(),now=Date.now(),d=new Date(now),body={k:q.k,y:S.y,m:S.m,amount:+q.amt,cat:q.cat||'',note:q.name,ts:now,day:`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`},en=LANG==='en';
+ toast(en?`Logged: ${q.name} ${nf.format(q.amt)}`:`تم تسجيل ${q.name} ${nf.format(q.amt)}`);
+ try{await write('tx/'+tid,()=>db.doc('tx/'+tid).set(body))}catch(_){}}
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-qt],[data-qa],[data-qe],[data-qmv],[data-qall],[data-qhide]');if(!t||!cfg)return;const d=t.dataset;
  if(d.qt!=null)return qTap(d.qt,t);
  if(d.qa!=null)return qOpen(null);
@@ -879,7 +890,7 @@ async function npSubmit(){const p=$('#auPass').value,p2=$('#auPass2').value;$('#
 
 async function clearLocal(){try{await F.terminate(fs);await F.clearIndexedDbPersistence(fs)}catch(_){}}
 
-const BUILD='20261225164601';
+const BUILD='20261226134613';
 let updShown=false;
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).build;if(!v||v===BUILD)return;
  const busy=!!form||dirty||lookDirty||!!W||!$('#auth').hidden&&($('#auEmail').value||$('#auPass').value);
@@ -1052,7 +1063,7 @@ $('#fDt').onchange=()=>{const v=$('#fDt').value;if(!v)return;const y=+v.slice(0,
 $('#fDt').addEventListener('input',paintDt);$('#fDt').addEventListener('click',e=>{try{e.target.showPicker()}catch(_){}});$('#fM').addEventListener('change',paintDt);
 $('#fDel').onclick=async()=>{const id=form.id;if(!await ask('حذف هذا التسجيل؟','حذف'))return;closeForm();await delTx(id)};
 $('#fMic').onclick=()=>{if(!dict)return;if(dictOn){dict.stop().catch(()=>{});return}heard='';$('#fLive').textContent='تكلّم الآن… مثال: صرفت خمسة دنانير قهوة';dict.start().catch(e=>{$('#fLive').textContent=e?.code==='not_granted'?'لم يُسمح باستخدام الميكروفون.':'تعذّر تشغيل الميكروفون.'})};
-addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#as').hidden)$('#as').hidden=true;else if(!$('#mp').hidden)$('#mp').hidden=true;else if(!$('#cf').hidden)$('#cfNo').click();else if(form)closeForm()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#as').hidden)$('#as').hidden=true;else if(!$('#mp').hidden)$('#mp').hidden=true;else if(!$('#cf').hidden)$('#cfNo').click();else if(!$('#qx').hidden)$('#qxNo').click();else if(!$('#qs').hidden)qClose();else if(form)closeForm()}});
 
 /* ---------- boot ---------- */
 const FB_CFG=window.MZ_FB_CFG;
