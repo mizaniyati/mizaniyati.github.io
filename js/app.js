@@ -136,6 +136,16 @@ function pickYM(){const L=allYM();if(!L.length){S.y=null;return}
  if(S.y!=null&&L.some(([y,m])=>y===S.y&&m===S.m))return;
  const d=new Date(),t=d.getFullYear()*12+d.getMonth()+1;let best=L[0];
  for(const ym of L)if(ym[0]*12+ym[1]<=t)best=ym;[S.y,S.m]=best}
+let landed=null; /* the calendar month we already brought the person to */
+const ymNow=()=>{const d=new Date();return d.getFullYear()*12+d.getMonth()};
+const busyNow=()=>!!form||!!document.querySelector('.ov:not([hidden])')||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'')&&!!$('#view')?.contains(document.activeElement);
+function newMonth(had){const t=ymNow(),y=Math.floor(t/12),m=t%12+1,ok=allYM().some(([a,b])=>a===y&&b===m);
+ if(landed===null){landed=ok||had?t:-1;return}
+ if(landed===t||!ok||!['home','fixed','log'].includes(S.route)||busyNow())return;
+ const first=landed===-1;landed=t;if(S.y===y&&S.m===m)return;S.y=y;S.m=m;
+ if(!first)setTimeout(()=>toast(LANG==='en'?`${new Intl.DateTimeFormat('en-US',{month:'long',year:'numeric'}).format(new Date(y,m-1,1))} has started`:`بدأ شهر ${m} · ${y}`),50)}
+const monthTick=()=>{if(landed!==null&&landed!==ymNow()&&!document.hidden&&!locked&&cfg&&!busyNow()&&['home','fixed','log'].includes(S.route))render()};
+document.addEventListener('visibilitychange',monthTick);addEventListener('pageshow',monthTick);setInterval(monthTick,3000);
 function calc(y,m){const p=per(y)||{items:[]};const ov=paid[K(y,m)]?.amt||{};const items=(p.items||[]).filter(i=>(i.months||[]).includes(m)&&itOn(i)).map(i=>ov[i.id]!=null&&ov[i.id]!==''?{...i,amount:+ov[i.id],base:+i.amount||0,ov:true}:i);
  const pd=new Set(pids(K(y,m)));const t=tx.filter(e=>e.y===y&&e.m===m);
  const sal=sum(items.filter(i=>i.type==='sal')),ext=sum(items.filter(i=>i.type==='ext')),fexp=sum(items.filter(i=>i.type==='exp'));
@@ -429,7 +439,7 @@ function draw(){chC=null;const v=$('#view');if(err||(cfgOk&&secOk))introGo();
  if(sec&&locked){v.innerHTML='';$('#ms').hidden=true;showLock();return}
  $('#lock').hidden=true;
  document.body.classList.toggle('setup',!cfg);if(!cfg){v.innerHTML=S.route==='account'?V.account():wizHTML();$('#ms').hidden=true;return}
- autoYear();pickYM();document.body.classList.toggle('nofx',!anyFx());const r=S.route;$('#back').hidden=['home','fixed','log','more'].includes(r);const hasM=['home','fixed','log'].includes(r)&&S.y!=null;
+  autoYear();const had=S.y!=null;pickYM();newMonth(had);document.body.classList.toggle('nofx',!anyFx());const r=S.route;$('#back').hidden=['home','fixed','log','more'].includes(r);const hasM=['home','fixed','log'].includes(r)&&S.y!=null;
  $('#ms').hidden=!hasM;if(hasM){$('#mLbl').innerHTML=(LANG==='en'?(()=>{try{return new Intl.DateTimeFormat('en-US',{month:'short',year:'numeric'}).format(new Date(S.y,S.m-1,1))}catch(_){return ml(S.y,S.m)}})():`<span class="mwd">شهر </span>${S.m} · ${S.y}`)+' ▾';const L=allYM(),i=L.findIndex(([y,m])=>y===S.y&&m===S.m);$('#mPrev').disabled=false;$('#mNext').disabled=false}
  document.querySelectorAll('#nav a[data-r]').forEach(a=>a.toggleAttribute('aria-current',a.dataset.r===r||(a.dataset.r==='more'&&['year','savings','jamiya','prefs','backup','sec','look','account','privacy','terms','feedback','quick'].includes(r)&&!(r==='savings'&&document.body.classList.contains('nofx')))));
  if(S.y==null&&r!=='prefs'&&r!=='backup'){v.innerHTML='<section class="card"><p>لا توجد أشهر في الإعدادات. أضف سنة من الإعدادات.</p><a class="lnk" href="#prefs">الإعدادات<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round"><path d="M15 5l-7 7 7 7"/></svg></a></section>';return}
@@ -893,7 +903,7 @@ async function npSubmit(){const p=$('#auPass').value,p2=$('#auPass2').value;$('#
 
 async function clearLocal(){try{await F.terminate(fs);await F.clearIndexedDbPersistence(fs)}catch(_){}}
 
-const BUILD='20261226185317';
+const BUILD='20261226202201';
 let updShown=false;
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).build;if(!v||v===BUILD)return;
  const busy=!!form||dirty||lookDirty||!!W||!$('#auth').hidden&&($('#auEmail').value||$('#auPass').value);
@@ -1075,7 +1085,7 @@ let F=null,auth=null,fs=null,user=null,unsubs=[],booted=false;
 function mkDb(u){const base='users/'+u+'/';const W=x=>({exists:x.exists(),id:x.id,data:()=>x.data(),metadata:x.metadata});
  return{doc(p){const r=F.doc(fs,base+p);return{onSnapshot:(cb,er)=>F.onSnapshot(r,{includeMetadataChanges:true},x=>cb(W(x)),er),set:d=>F.setDoc(r,d),update:d=>F.setDoc(r,d,{merge:true}),delete:()=>F.deleteDoc(r)}},
  collection(p){const r=F.collection(fs,base+p);return{onSnapshot:(cb,er)=>F.onSnapshot(r,x=>cb({docs:x.docs.map(d=>({id:d.id,data:()=>d.data()}))}),er),list:async()=>(await F.getDocs(r)).docs.map(d=>d.id)}}}}
-function resetData(){cfg=null;cfgOk=false;secOk=false;sec=null;tx=[];paid={};err='';D=null;dirty=false;locked=false;pinBuf='';S.y=null;S.m=null}
+function resetData(){cfg=null;cfgOk=false;secOk=false;sec=null;tx=[];paid={};err='';D=null;dirty=false;locked=false;pinBuf='';S.y=null;S.m=null;landed=null}
 function syncScroll(){const o=!$('#auth').hidden||!$('#boot').classList.contains('out')&&!window.MZI?.opened()||!$('#lock').hidden;document.documentElement.classList.toggle('nos',o);if(o)window.scrollTo(0,0)}
 function bootDone(o){if(window.MZI)MZI.ready({after:introOpen,...o});else{const b=$('#boot');b.classList.add('out');b.hidden=true}syncScroll()}
 /* the page is uncovered now: let Home count up where it can be seen */
