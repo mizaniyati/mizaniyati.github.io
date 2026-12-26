@@ -11,7 +11,7 @@ const PATS=[
  [/^شهر (\d{1,2})$/,(x,m)=>mon(m)],
  [/^(.+?) · الاستلام في شهر (\d{1,2}) · (\d{4})$/,(x,a,m,y)=>`${trT(a)??a} · payout in ${mon(m).toLowerCase()} · ${y}`],
  [/^(.+?) · شهر (\d{1,2}) · (\d{4})$/,(x,a,m,y)=>`${trT(a)??a} · ${mon(m)} · ${y}`],
- [/^بنود سنة (\d{4})$/,(x,y)=>`Items for ${y}`],[/^تصنيفات المصروفات (\d{4})$/,(x,y)=>`Spending categories ${y}`],[/^تصنيفات الدخل (\d{4})$/,(x,y)=>`Income categories ${y}`],
+ [/^بنود سنة (\d{4})$/,(x,y)=>`Items for ${y}`],[/^تصنيفات المصروفات (\d{4})$/,(x,y)=>`Spending categories ${y}`],[/^تصنيفات الدخل \((\d+)\)$/,(x,n)=>`Income categories (${n})`],[/^تصنيفات الدخل (\d{4})$/,(x,y)=>`Income categories ${y}`],
  [/^(دُفع|استُلم) (اليوم|أمس)$/,(x,a,b)=>`${EN[a]} ${b==='اليوم'?'today':'yesterday'}`],
  [/^(الأحد|الإثنين|الثلاثاء|الأربعاء|الخميس|الجمعة|السبت) (\d{1,2}\/\d{1,2}(?:\/\d{4})?)$/,(x,d,t)=>`${DAYEN[d]} ${t}`],
  [/^(\d{1,2}:\d{2}) (ص|م)$/,(x,t,a)=>`${t} ${a==='ص'?'AM':'PM'}`],
@@ -628,6 +628,7 @@ function fillForm(){const f=form;const sv=f.k==='sav';
  $('#fAmt').value=f.amount;$('#fDt').value=dtLocal(f.ts);$('#fNote').value=f.note;$('#fCat').value=f.cat;$('#fCatW').hidden=f.k==='sav';
  $('#fY').innerHTML=years().map(y=>`<option ${y===f.y?'selected':''}>${y}</option>`).join('');fillMonths();$('#fDel').hidden=!f.id;$('#fMic').hidden=!dict;chips();$('#fYM').hidden=true;paintDt()}
 function fillMonths(){const ms=per(form.y)?.months||ALLM;if(!ms.includes(form.m))form.m=ms[ms.length-1];$('#fM').innerHTML=ms.map(m=>`<option ${m===form.m?'selected':''}>${m}</option>`).join('')}
+$('#fCatEd').onclick=async()=>{const f=readForm();if(!f)return;if(String(f.amount||'').trim()&&!await ask('الانتقال إلى التصنيفات؟ لن يُحفظ هذا التسجيل.','انتقال'))return;closeForm();S.pt='cats';S.py=f.y;if(S.route==='prefs')render();else location.hash='prefs'};
 function chips(){const L=catList(form.k,form.y),c0=String(form.cat||'').trim();if(c0&&!L.includes(c0))L.unshift(c0); /* an older entry keeps its own category */
 
  $('#fChips').innerHTML=L.map(n=>`<button type="button" class="chip" data-c="${esc(n)}" aria-pressed="${n===form.cat}">${esc(n)}</button>`).join('')}
@@ -683,7 +684,7 @@ async function doRestore(file){let B;try{B=JSON.parse(await file.text())}catch(_
 const CAPDEF_=()=>LANG==='en'?['Food & groceries','Restaurants & outings','Coffee & drinks','Transport & fuel','Clothes & shoes','Personal care','Gifts & occasions']:['طعام وبقالة','مطاعم وطلعات','قهوة ومشروبات','مواصلات ووقود','ملابس وأحذية','عناية شخصية','هدايا ومناسبات'];
 const FXSUG_=()=>LANG==='en'?['Rent','Car installment','Loan installment','Electricity bill','Water bill','Internet bill','Phone bill','Social security','Subscriptions']:['إيجار','قسط سيارة','قسط قرض','فاتورة كهرباء','فاتورة مياه','فاتورة الإنترنت','فاتورة الهاتف','الضمان الاجتماعي','اشتراكات'];
 let W=null;
-function wizInit(){const d=new Date();W={st:1,mode:'',pay:'',hasFx:null,cur:curGuess(),curSym:'',sal:'',ext:'',items:[],ym:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`,amt:'',sav:'',caps:CAPDEF_().map(n=>({name:n,amount:''}))}}
+function wizInit(){const d=new Date();W={st:1,mode:'',pay:'',hasFx:null,cur:curGuess(),curSym:'',sal:'',ext:'',items:[],ym:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`,amt:'',sav:'',caps:CAPDEF_().map(n=>({name:n,amount:''})),icats:ICATS.slice(0,-1).map(n=>({name:shN(n)})),icO:null}}
 function wizRead(){document.querySelectorAll('[data-wv]').forEach(n=>{const[k,i,f]=n.dataset.wv.split('|');if(i==null)W[k]=n.value;else W[k][+i][f]=n.value})}
 function wizHTML(){if(!W)wizInit();const st=W.st,nm=esc(user?.displayName||'');const bar=`<div class="stp">${[1,2,3,4,5].map(i=>`<i class="${i<=st?'on':''}"></i>`).join('')}</div>`;
  const nav=(next,back=true)=>`<div class="acts">${back?'<button class="btn" data-w="back">رجوع</button>':''}<button class="btn p" data-w="${next}">${next==='done'?'ابدأ الاستخدام':'التالي'}</button></div><p id="wzMsg" class="mut" role="alert" style="color:var(--bad)"></p>`;
@@ -708,9 +709,12 @@ function wizHTML(){if(!W)wizInit();const st=W.st,nm=esc(user?.displayName||'');c
   <label class="f" for="wYm">شهر البداية</label><input class="in" id="wYm" type="month" data-wv="ym" value="${esc(W.ym)}">
   <label class="f" for="wAmt">${fr?'كم معك الآن؟':sa?'كم يتبقى معك للمصاريف اليومية حتى نهاية هذا الشهر؟':'كم معك الآن للمصاريف اليومية حتى الراتب القادم؟'}</label><input class="in" id="wAmt" inputmode="decimal" data-wv="amt" value="${esc(W.amt)}" placeholder="نقداً وفي البنك">${fr&&W.hasFx?'<p class="wh">اكتب كل المبلغ الذي معك، قبل دفع التزامات هذا الشهر.</p>':''}
   <label class="f" for="wSav">مدخرات حالية (اختياري)</label><input class="in" id="wSav" inputmode="decimal" data-wv="sav" value="${esc(W.sav)}" placeholder="0">${nav('n5')}`}
- else b=`<h2>حدود المصروفات الشهرية</h2><p class="mut">اختياري: ضع حداً شهرياً لكل تصنيف لتنبيهك عند الاقتراب منه. اترك الخانة فارغة إن لم ترد حداً.</p>
-  ${W.caps.map((c,k)=>`<div class="row"><input class="in" data-wv="caps|${k}|name" value="${esc(c.name)}" aria-label="التصنيف"><input class="in" data-wv="caps|${k}|amount" inputmode="decimal" value="${esc(c.amount)}" placeholder="بدون سقف" aria-label="السقف الشهري"><button class="x" data-w="cdel" data-k="${k}" aria-label="حذف التصنيف">×</button></div>`).join('')}
-  <button class="btn" data-w="cadd">+ تصنيف آخر</button>${nav('done')}`;
+ else b=`<h2>التصنيفات والسقوف</h2><p class="mut">تختار منها عند كل تسجيل. جاهزة للاستخدام، ويمكنك تعديلها الآن أو لاحقاً من الإعدادات.</p>
+  <h3 class="wzh">تصنيفات المصروفات</h3><div class="wzc"><span>التصنيف</span><span>السقف (اختياري)</span></div>
+  ${W.caps.map((c,k)=>`<div class="row"><input class="in" data-wv="caps|${k}|name" value="${esc(c.name)}" aria-label="التصنيف"><input class="in" data-wv="caps|${k}|amount" inputmode="decimal" value="${esc(c.amount)}" placeholder="بدون سقف" aria-label="السقف الشهري" style="padding-inline:10px"><button class="x" data-w="cdel" data-k="${k}" aria-label="حذف التصنيف">×</button></div>`).join('')}
+  <button class="btn" data-w="cadd">+ تصنيف مصروف</button>
+  <button type="button" class="wzx" data-w="ico" aria-expanded="${(W.icO??W.mode==='free')}"><b>تصنيفات الدخل (${W.icats.length})</b><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="M6 9l6 6 6-6"/></svg></button>
+  ${(W.icO??W.mode==='free')?W.icats.map((c,k)=>`<div class="row one"><input class="in" data-wv="icats|${k}|name" value="${esc(c.name)}" placeholder="اسم التصنيف" aria-label="تصنيف دخل" maxlength="80"><button class="x" data-w="idel" data-k="${k}" aria-label="حذف التصنيف">×</button></div>`).join('')+'<button type="button" class="btn sm" data-w="iadd">+ تصنيف دخل</button>':''}${nav('done')}`;
  return `<div class="wz"><section class="card">${bar}${b}</section><p style="text-align:center"><a class="lnk" href="#account">${esc(user?.email||'')} · الحساب</a></p></div>`}
 async function wizAct(a,t){wizRead();const msg=t2=>{const n=$('#wzMsg');if(n)n.textContent=t2};const go=n=>{W.st=n;render();window.scrollTo(0,0)};
  if(a==='back')return go(Math.max(1,W.st-1));
@@ -721,6 +725,9 @@ async function wizAct(a,t){wizRead();const msg=t2=>{const n=$('#wzMsg');if(n)n.t
  if(a==='sug'){W.items.push({name:t.dataset.n,amount:''});render();requestAnimationFrame(()=>{const n=document.querySelector(`[data-wv="items|${W.items.length-1}|amount"]`);n?.focus()});return}
  if(a==='add'){W.items.push({name:'',amount:''});render();requestAnimationFrame(()=>document.querySelector(`[data-wv="items|${W.items.length-1}|name"]`)?.focus());return}
  if(a==='del'){W.items.splice(+t.dataset.k,1);render();return}
+ if(a==='ico'){W.icO=!(W.icO??W.mode==='free');render();return}
+ if(a==='iadd'){W.icats.push({name:''});render();requestAnimationFrame(()=>[...document.querySelectorAll('[data-wv^="icats|"]')].pop()?.focus());return}
+ if(a==='idel'){W.icats.splice(+t.dataset.k,1);render();return}
  if(a==='cadd'){W.caps.push({name:'',amount:''});render();return}
  if(a==='cdel'){W.caps.splice(+t.dataset.k,1);render();return}
  if(a==='n3'){if(W.mode==='sal'){if(!(toNum(W.sal)>0))return msg('اكتب راتبك الشهري.');if(!W.pay)return msg('اختر متى ينزل راتبك.')}if(W.ext!==''&&!(toNum(W.ext)>=0))return msg('اكتب مبلغاً صحيحاً.');return go(3)}
@@ -729,7 +736,7 @@ async function wizAct(a,t){wizRead();const msg=t2=>{const n=$('#wzMsg');if(n)n.t
  if(a==='done'){const[y,m]=W.ym.split('-').map(Number);const ms1=ALLM.filter(x=>x>=m);
   const fr=W.mode==='free';const base=[...(fr?[]:[{name:LANG==='en'?'Salary':'الراتب',type:'sal',amount:toNum(W.sal)}]),...(toNum(W.ext)>0?[{name:fr?(LANG==='en'?'Regular income':'دخل منتظم'):(LANG==='en'?'Fixed extra income':'دخل إضافي ثابت'),type:'ext',amount:toNum(W.ext)}]:[]),...(W.hasFx?W.items:[]).filter(i=>i.name.trim()&&toNum(i.amount)>0).map(i=>({name:i.name.trim(),type:'exp',amount:toNum(i.amount)}))];
   const caps=W.caps.filter(c=>c.name.trim()).map(c=>({name:c.name.trim(),amount:toNum(c.amount)>0?toNum(c.amount):0}));
-  const P=ms=>({months:ms,items:base.map(i=>({id:uid(),...i,months:[...ms]})),caps:caps.map(c=>({id:uid(),...c}))});
+  const P=ms=>({months:ms,items:base.map(i=>({id:uid(),...i,months:[...ms]})),caps:caps.map(c=>({id:uid(),...c})),icats:[...new Set(W.icats.map(c=>c.name.trim()).filter(n=>n&&n!=='أخرى'))].map(name=>({id:uid(),name}))});
   const body={periods:{[y]:P(ms1),[y+1]:P(ALLM)},goal:0,created:today(),inc:{mode:W.mode,pay:fr?'end':W.pay},hasFx:!!W.hasFx,cur:W.cur==='OTHER'?{code:'OTHER',sym:W.curSym.trim().slice(0,6)}:{code:W.cur},names:(()=>{const n=user?.displayName||'';return n?{[/[\u0600-\u06FF]/.test(n)?'ar':'en']:n}:{}})(),open:{ym:W.ym,amount:String(toNum(W.amt)||0),sav:String(toNum(W.sav)||0),savNote:''},reviewed:K(y,m)};
   t.disabled=true;try{await write('cfg/main',()=>db.doc('cfg/main').set(body));W=null;S.y=y;S.m=m;window.scrollTo(0,0);toast('جاهز! ميزانيتك مضبوطة الآن')}catch(_){t.disabled=false}}}
 
@@ -742,7 +749,7 @@ V.privacy=()=>`<h2>الخصوصية</h2><section class="card"><ul class="pv">
  <li><b>هل يمكنني حذفها؟</b><p>نعم، في أي وقت. احذف حسابك من صفحة الحساب فتُحذف كل بياناتك نهائياً، ويمكنك تنزيل نسخة منها قبل ذلك من النسخ الاحتياطي.</p></li>
 </ul></section>`;
 
-const TIPS={home:'الرصيد الحالي هو ما معك فعلاً، والمتاح للصرف هو ما يمكنك صرفه هذا الشهر بعد حجز الالتزامات.',fixed:'علّم البند عند دفعه أو استلامه، واضغط على القلم لتعديل مبلغه في هذا الشهر فقط.',log:'اضغط على أي تسجيل لتعديله أو حذفه، واستخدم النوع والتصنيف لتصفية السجل.',prefs:'البنود والسقوف هنا لكل سنة على حدة. عدّل ما تريد ثم اضغط «حفظ التغييرات».'};
+const TIPS={home:'الرصيد الحالي هو ما معك فعلاً، والمتاح للصرف هو ما يمكنك صرفه هذا الشهر بعد حجز الالتزامات.',fixed:'علّم البند عند دفعه أو استلامه، واضغط على القلم لتعديل مبلغه في هذا الشهر فقط.',log:'اضغط على أي تسجيل لتعديله أو حذفه، واستخدم النوع والتصنيف لتصفية السجل.',prefs:'البنود والتصنيفات هنا لكل سنة على حدة. عدّل ما تريد ثم اضغط «حفظ».'};
 function tipHTML(k){if(!cfg||cfg.tips?.[k]||!TIPS[k])return '';return `<div class="tip"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg><p>${TIPS[k]}</p><button class="btn sm" data-tip="${k}">فهمت</button></div>`}
 function verBanner(){if(!user||user.emailVerified)return '';return `<div class="vb"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><div class="vt"><b>أكّد بريدك الإلكتروني</b><small>أرسلنا رابط التأكيد إلى <bdi dir="ltr" data-notr>${esc(user.email||'')}</bdi>. افحص البريد غير المرغوب أيضاً.</small><small class="vhint">ستصلك رسالة من ميزانيتي. اضغط الرابط فيها لتأكيد بريدك.</small><div class="acts"><button class="btn sm" data-act="vres">إعادة الإرسال</button><button class="btn sm p" data-act="vchk">أكّدته</button></div></div></div>`}
 V.terms=()=>`<h2>شروط الاستخدام</h2><section class="card"><ul class="pv">
@@ -929,7 +936,7 @@ async function npSubmit(){const p=$('#auPass').value,p2=$('#auPass2').value;$('#
 
 async function clearLocal(){try{await F.terminate(fs);await F.clearIndexedDbPersistence(fs)}catch(_){}}
 
-const BUILD='20261227003920';
+const BUILD='20261227010254';
 let updShown=false;
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).build;if(!v||v===BUILD)return;
  const busy=!!form||dirty||lookDirty||!!W||!$('#auth').hidden&&($('#auEmail').value||$('#auPass').value);
