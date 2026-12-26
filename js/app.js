@@ -356,7 +356,7 @@ V.jamiya=()=>{if(edOpen==='jam')return jamEd();const J=jam();if(!J)return '<sect
  <div class="kp"><div><small>المدفوع</small><b>${N(paidAmt)}</b></div><div><small>المتبقي للسداد</small><b>${N(total-paidAmt)}</b></div><div><small>الأقساط</small><b>${N(done)} / ${N(L.length)}</b></div></div>
  <div class="qa"><button data-act="edjam">تعديل الجمعية</button><button data-jrec>${j.received?'✓ تم الاستلام':'تأكيد الاستلام'}</button></div></section>
  <section class="card"><h2>جدول الأقساط</h2><p class="mut">القسط مربوط بالبند الثابت «${esc(j.item)}»: تعليمه هنا أو في البنود الثابتة نفس الشيء.</p>
- ${L.map(x=>`<button class="it ${x.ok?'on':''}" ${x.it?`data-jp="${x.y}|${x.m}|${esc(x.it.id)}"`:'disabled'}><span class="ck">${x.ok?'✓':''}</span><span class="nm"><b>${esc(ml(x.y,x.m))}</b><small>${x.y===ry&&x.m===rm?'شهر الاستلام · ':''}${x.it?(x.ok?'مدفوع':'لم يُدفع'):'لا يوجد بند بهذا الاسم في هذا الشهر'}</small></span>${N(j.inst)}</button>`).join('')}</section>`};
+ <div class="jsch">${L.map(x=>`<button class="it ${x.ok?'on':''}" ${x.it?`data-jp="${x.y}|${x.m}|${esc(x.it.id)}"`:'disabled'}><span class="ck">${x.ok?'✓':''}</span><span class="nm"><b>${esc(ml(x.y,x.m))}</b><small>${x.y===ry&&x.m===rm?'شهر الاستلام · ':''}${x.it?(x.ok?'مدفوع':'لم يُدفع'):'لا يوجد بند بهذا الاسم في هذا الشهر'}</small></span>${N(j.inst)}</button>`).join('')}</div></section>`};
 V.backup=()=>`<section class="card"><h2>النسخ الاحتياطي</h2><p>بياناتك محفوظة أونلاين مع هذا الموقع. نزّل نسخة احتياطية مرة في الشهر على الأقل واحفظها في Drive أو على هاتفك.</p>
  <p class="mut">آخر نسخة: ${cfg.lastBackup?esc(cfg.lastBackup):'لا يوجد'}</p>
  <div class="acts"><button class="btn p" id="bJson">تنزيل نسخة احتياطية</button><button class="btn" id="bCsv">تنزيل السجل (Excel)</button></div></section>
@@ -392,8 +392,8 @@ V.prefs=()=>{if(!D)D=structuredClone(cfg);const ys=Object.keys(D.periods).map(Nu
  ${dirty?'<div class="savebar"><div><span>لديك تغييرات غير محفوظة</span><button class="btn" data-act="undo">تراجع</button><button class="btn p" data-act="save">حفظ</button></div></div>':''}`};
 
 /* ---------- desktop views (>=1160px) ---------- */
-const DKQ=matchMedia('(min-width:1160px)');const DK=()=>DKQ.matches;
-DKQ.addEventListener?.('change',()=>render());
+const DKQ=matchMedia('(min-width:1000px)');const DK=()=>DKQ.matches;
+DKQ.addEventListener?.('change',()=>{if(cfg&&VD[S.route])render()}); /* turning a tablet must not wipe a half-written page */
 const DKP=new Set();
 document.addEventListener('click',e=>{const b=e.target.closest?.('.dku [data-paid]');if(b)DKP.add(K(S.y,S.m)+'|'+b.dataset.paid)},true);
 document.addEventListener('click',e=>{const r=e.target.closest?.('tr[data-dtr]');if(r&&!e.target.closest('button')&&!String(getSelection?.()||''))r.querySelector('button').click();
@@ -413,6 +413,9 @@ VD.log=()=>{const f=dkF(V.log()),card=f.querySelector('.card'),tip=[...f.childre
  return `<div class="dkw">${tip.map(dkO).join('')}<div class="dkg"><div class="dkm">${dkO(card)}</div><div class="dks"><section class="card dkz"><h2>مجموع تسجيلات الشهر</h2><ul class="rows"><li class="dkx"><span>المصروفات</span>${N(c.vexp)}</li><li class="dki"><span>الدخل</span>${N(c.vinc)}</li>${c.sav?`<li class="s"><span>الادخار</span>${N(c.sav)}</li>`:''}</ul></section>${cb?`<section class="card">${cb}</section>`:''}</div></div></div>`};
 VD.fixed=()=>{const f=dkF(V.fixed()),g=f.querySelector('.grid.two');if(!g)return V.fixed();const card=f.querySelector(':scope>.card')||[...f.children].find(e=>e.classList.contains('card')),tip=[...f.children].filter(e=>e!==card&&e!==g);
  return `<div class="dkw">${tip.map(dkO).join('')}<div class="dkg"><div class="dkm"><div class="dkf n${g.children.length}">${g.innerHTML}</div></div><div class="dks">${dkO(card)}</div></div></div>`};
+VD.prefs=()=>{const f=dkF(V.prefs()),L=[...f.children],i=L.findIndex(e=>e.matches('.chips')),A=L.slice(i+1).filter(e=>e.matches('section.card'));if(i<0||A.length<4)return V.prefs();
+ A[1].classList.add('dkcap');const pre=L.slice(0,i),rest=L.slice(i+1).filter(e=>!e.matches('section.card')),J=x=>x.map(dkO).join('');
+ return `<div class="dkw">${J(pre.filter(e=>!e.matches('section.card')))}<div class="dkg dkp"><div class="dkm">${dkO(L[i])}${J(A.slice(0,2))}</div><div class="dks">${J(pre.filter(e=>e.matches('section.card')))}${J(A.slice(2))}</div></div>${J(rest)}</div>`};
 /* keyboard: N = new entry, Enter = save */
 addEventListener('keydown',e=>{if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;const t=e.target,tag=t?.tagName;
  if(e.key==='Enter'&&form&&DK()&&tag==='INPUT'&&t.closest('#sheet')&&t.id!=='fDt'&&!e.repeat){e.preventDefault();$('#fSave').click();return}
@@ -430,7 +433,7 @@ function draw(){chC=null;const v=$('#view');if(err||(cfgOk&&secOk))introGo();
  $('#ms').hidden=!hasM;if(hasM){$('#mLbl').innerHTML=(LANG==='en'?(()=>{try{return new Intl.DateTimeFormat('en-US',{month:'short',year:'numeric'}).format(new Date(S.y,S.m-1,1))}catch(_){return ml(S.y,S.m)}})():`<span class="mwd">شهر </span>${S.m} · ${S.y}`)+' ▾';const L=allYM(),i=L.findIndex(([y,m])=>y===S.y&&m===S.m);$('#mPrev').disabled=false;$('#mNext').disabled=false}
  document.querySelectorAll('#nav a[data-r]').forEach(a=>a.toggleAttribute('aria-current',a.dataset.r===r||(a.dataset.r==='more'&&['year','savings','jamiya','prefs','backup','sec','look','account','privacy','terms','feedback','quick'].includes(r)&&!(r==='savings'&&document.body.classList.contains('nofx')))));
  if(S.y==null&&r!=='prefs'&&r!=='backup'){v.innerHTML='<section class="card"><p>لا توجد أشهر في الإعدادات. أضف سنة من الإعدادات.</p><a class="lnk" href="#prefs">الإعدادات<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round"><path d="M15 5l-7 7 7 7"/></svg></a></section>';return}
- const ae=document.activeElement,aid=ae?.id;v.innerHTML=(DK()&&VD[r]||V[r])();motion(r,v);if(aid==='q'){const q=$('#q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
+ const ae=document.activeElement,aid=ae?.id;v.dataset.r=r;v.innerHTML=(DK()&&VD[r]||V[r])();motion(r,v);if(aid==='q'){const q=$('#q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
 /* ---------- quick entry ---------- */
 const QCASH='<svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v.01M18 14.5v.01"/></svg>';
 const QBOLT='<svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/></svg>';
@@ -788,7 +791,7 @@ V.jamiya=()=>{if(edOpen==='jam')return jamEd2();const list=jamList();
  <div class="kp"><div><small>المدفوع</small><b>${N(paidAmt)}</b></div><div><small>المتبقي للسداد</small><b>${N(total-paidAmt)}</b></div><div><small>الأقساط</small><b>${N(done)} / ${N(L.length)}</b></div></div>
  <div class="qa"><button data-act="jamedit">تعديل</button><button data-jrec2>${j.received?'✓ تم الاستلام':'تأكيد الاستلام'}</button><button data-act="jamdel">حذف</button></div></section>
  <section class="card"><h2>جدول الأقساط</h2><p class="mut">القسط مربوط بالبند الثابت «${esc(j.item)}»: تعليمه هنا أو في البنود الثابتة نفس الشيء.</p>
- ${L.map(x=>`<button class="it ${x.ok?'on':''}" ${x.it?`data-jp="${x.y}|${x.m}|${esc(x.it.id)}"`:'disabled'}><span class="ck">${x.ok?'✓':''}</span><span class="nm"><b>${esc(ml(x.y,x.m))}</b><small>${x.y===ry&&x.m===rm?'شهر الاستلام · ':''}${x.it?(x.ok?'مدفوع':'لم يُدفع'):'لا يوجد بند بهذا الاسم في هذا الشهر'}</small></span>${N(j.inst)}</button>`).join('')}</section>`};
+ <div class="jsch">${L.map(x=>`<button class="it ${x.ok?'on':''}" ${x.it?`data-jp="${x.y}|${x.m}|${esc(x.it.id)}"`:'disabled'}><span class="ck">${x.ok?'✓':''}</span><span class="nm"><b>${esc(ml(x.y,x.m))}</b><small>${x.y===ry&&x.m===rm?'شهر الاستلام · ':''}${x.it?(x.ok?'مدفوع':'لم يُدفع'):'لا يوجد بند بهذا الاسم في هذا الشهر'}</small></span>${N(j.inst)}</button>`).join('')}</div></section>`};
 
 /* ---------- events ---------- */
 let SVY='all';try{localStorage.removeItem('mz_sy')}catch(_){}
@@ -890,7 +893,7 @@ async function npSubmit(){const p=$('#auPass').value,p2=$('#auPass2').value;$('#
 
 async function clearLocal(){try{await F.terminate(fs);await F.clearIndexedDbPersistence(fs)}catch(_){}}
 
-const BUILD='20261226134613';
+const BUILD='20261226185317';
 let updShown=false;
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).build;if(!v||v===BUILD)return;
  const busy=!!form||dirty||lookDirty||!!W||!$('#auth').hidden&&($('#auEmail').value||$('#auPass').value);
