@@ -306,3 +306,16 @@ html[data-lk] #lock,html[data-lk] #lock *{animation:none!important}html[data-lk]
 .wq5{display:grid;gap:8px;padding:12px;border-radius:14px;background:color-mix(in srgb,var(--acc) 9%,transparent);font-size:15px;line-height:1.5}.wq5 .in{width:100%;min-height:46px}.wq5 small{color:var(--mut);font-size:13.5px}
 .wh5{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;color:var(--mut)}.wh5 .lnk{min-height:44px;padding-inline:10px}
 .wl5{display:block}
+
+
+.rows.tw li{display:grid;grid-template-columns:minmax(0,1fr) minmax(74px,auto) minmax(74px,auto);align-items:center;gap:10px}.rows.tw li>.num,.rows.tw .hd i{text-align:right}
+.rows li.hd{padding:4px 0 6px;font-size:14px;font-weight:600;color:var(--mut)}.rows .hd i{font-style:normal}
+.rows.tw li>.num:last-child{color:var(--mut);font-weight:500}.rows.tw li.g>.num:last-child,.rows.tw li.cum>.num:last-child{font-weight:700}
+.rows li.cum{font-weight:700;border-top:1.5px solid var(--line)}.rows li.cum small{display:block;font-weight:400;font-size:13px;line-height:1.45;color:var(--mut)}
+.yex{margin:2px 0 12px;font-size:15px;color:var(--mut)}.yex b{color:var(--fg,inherit)}
+html[data-lk][data-intro=coin] #boot{display:block!important}
+
+
+.rows li.own{color:var(--mut);font-size:15px}
+.ytip{display:block;padding:12px 14px}.ytip .ym{display:block;margin-bottom:6px;font-size:15px}.y3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.y3 span{text-align:center}.y3 small{display:block;font-size:13px;color:var(--mut)}.y3 b.num{display:block;text-align:center;font-size:clamp(14px,4.4vw,17px);white-space:nowrap}
+.yexp summary{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-weight:600;list-style:none}.yexp summary::-webkit-details-marker{display:none}.yexp summary svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s;flex:none}.yexp[open] summary svg{transform:rotate(180deg)}.yexp .mut{margin:8px 0 0}
