@@ -292,3 +292,9 @@ section.card:has(.cmp){position:relative;z-index:20}
 .yr{display:flex;align-items:center;gap:12px;min-height:56px;border-top:1px solid var(--line)}.yr b{font-size:18px}.yr small{flex:1;color:var(--mut);font-size:14px}.yrs>.btn{margin-top:10px}.yrs p{margin-bottom:10px}
 .dkpt .seg.tri{width:min(560px,100%)}.dkpt .chips{flex:none}.dkpt+section{margin-top:14px}
 @media(min-width:1100px){.dkit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;align-items:start}.dkit>:not(.eds):not(.ed){grid-column:1/-1}.dkit>.eds,.dkit>.ed{margin:0}.dkit>.btn{justify-self:start}.dkit>.rol{grid-column:1/-1}}
+
+
+.itg{display:flex;align-items:center;gap:12px;margin:18px 0 10px;font-size:15px;font-weight:600;color:var(--ig)}.itg::after{content:'';flex:1;height:1.5px;border-radius:2px;background:color-mix(in srgb,var(--ig) 32%,transparent)}
+.itg.gi{--ig:light-dark(#0b7a5b,#5fd3ae);margin-top:10px}.itg.ge{--ig:light-dark(#b3261e,#ff9a90)}
+@media(max-width:699px){#view[data-r=prefs] .ed.open .r{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) 44px}#view[data-r=prefs] .ed.open select{padding-inline:12px 30px;font-size:15px}}
+.eds.hl{outline:2px solid var(--acc);outline-offset:2px}
