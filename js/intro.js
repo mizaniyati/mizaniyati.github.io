@@ -69,13 +69,13 @@ function ready(o){
  else if(st==='idle'&&o&&'name' in o){kind='logged';root.dataset.intro='logged';begin()}
  if(st!=='wait'){if(st==='idle')after=null;return}
  st='play';wt.classList.remove('on');
- const el0=performance.now()-t0,first=kind==='first',at=Math.max(0,(first?1420:400)-el0);drop(at);
+ const el0=performance.now()-t0,first=kind==='first',at=Math.max(0,(first?1420:320)-el0);drop(at);
  try{localStorage.setItem('mz_intro','1')}catch(_){}
  if(o&&'name' in o)return welcome(o.name,at+740);
  if(first){nm.firstElementChild.textContent=en()?'Mizaniyati':'ميزانيتي';nm.lastElementChild.textContent=en()?'Your budget in one place':'دخلك ومصروفاتك في مكان واحد';show(nm);
   an(nm,[{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],at+380,380,OUT);an(nm,[{opacity:1},{opacity:0}],at+1460,220)}
  if(fast)run.forEach(x=>x.finish());
- later(()=>open(first),at+(first?1480:790))}
+ later(()=>open(first),at+(first?1480:720))}
 function hold(){if(st==='play'||st==='card')return;if(kind==='none'||kind==='off')return ready();if(calm()){kind='none';return ready()}if(st==='held')return;clear();st='held';el.classList.add('out');el.hidden=true}
 function play(){if(calm()||st!=='idle')return;kind='logged';root.dataset.intro='logged';begin()}
 go.onclick=e=>{e.stopPropagation();if(!card||st==='out')return;card=false;st='out';run.forEach(a=>a.finish());const o=[{opacity:1},{opacity:0}],h=tk.offsetHeight;an(hi,o,0,200);an(go,o,0,160);

@@ -465,7 +465,7 @@ addEventListener('keydown',e=>{if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.al
  e.preventDefault();openForm({})});
 function draw(){chC=null;const v=$('#view');if(err||(cfgOk&&secOk))introGo();
  if(err){v.innerHTML=`<section class="card"><p>${esc(err)}</p></section>`;return}
- if(user&&!user.emailVerified&&auth?.currentUser?.uid===user.uid&&auth.currentUser.emailVerified){user=auth.currentUser;goData()}document.body.classList.toggle('vgate',!!(user&&!user.emailVerified));if(user&&!user.emailVerified){bootDone();$('#lock').hidden=true;$('#ms').hidden=true;v.innerHTML=verGate();return}
+ if(user&&!user.emailVerified&&auth?.currentUser?.uid===user.uid&&auth.currentUser.emailVerified){user=auth.currentUser;goData()}document.body.classList.toggle('vgate',!!(user&&!user.emailVerified));if(user&&!user.emailVerified){earlyEnd();bootDone();$('#lock').hidden=true;$('#ms').hidden=true;v.innerHTML=verGate();return}
  if(!cfgOk||!secOk){if(!v.querySelector('.skw'))v.innerHTML='<div class="skw" aria-label="جارٍ تحميل بياناتك" role="status"><div class="sk" style="height:200px;margin-bottom:16px"></div><div class="grid two"><div class="sk" style="height:280px"></div><div class="sk" style="height:280px"></div></div></div>';return}
  if(sec&&locked){v.innerHTML='';$('#ms').hidden=true;showLock();return}
  $('#lock').hidden=true;
@@ -587,7 +587,7 @@ async function bioVerify(a,chal,saved){const r=a.response,cd=JSON.parse(new Text
  const msg=new Uint8Array(ad.length+32);msg.set(ad);msg.set(new Uint8Array(await crypto.subtle.digest('SHA-256',r.clientDataJSON)),ad.length);
  try{if(saved.alg===-257){const k=await crypto.subtle.importKey('spki',ub64(saved.pk),{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);return await crypto.subtle.verify('RSASSA-PKCS1-v1_5',k,r.signature,msg)}
   const k=await crypto.subtle.importKey('spki',ub64(saved.pk),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);return await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},k,derToRaw(r.signature),msg)}catch(_){return false}}
-function unlockNow(){pinClear();pinBuf='';locked=false;$('#lkMsg').textContent='';ss.set('mz_seen',String(Date.now()));$('#lock').hidden=true;render()}
+function unlockNow(){pinClear();pinBuf='';locked=false;$('#lkMsg').textContent='';ss.set('mz_seen',String(Date.now()));$('#lock').hidden=true;if(window.MZI?.state.endsWith('/idle'))MZI.play();render()}
 function lockMode(bio,msg){const en=LANG==='en';$('#lock').classList.toggle('bio',bio);$('#lkBio').hidden=!bio;['#lkT','#lkD','#lkPad','#lkForgot'].forEach(q=>$(q).hidden=bio);
  $('#lkBioB').innerHTML=bioIcon();$('#lkBioB').setAttribute('aria-label',en?'Unlock with Face ID or fingerprint':'الفتح بالبصمة');$('#lkBioP').innerHTML=`<i aria-hidden="true">•••</i>${en?'Use PIN instead':'الدخول بالرمز'}`;
  const k=$('#lkBioK');k.hidden=!bioOn();k.innerHTML=bioIcon();k.setAttribute('aria-label',en?'Unlock with Face ID or fingerprint':'الفتح بالبصمة');
@@ -851,15 +851,22 @@ setHide(LS.get('mz_hide')==='1');
 $('#eye').addEventListener('click',()=>setHide(!document.body.classList.contains('hid')));
 document.addEventListener('click',e=>{if(!document.body.classList.contains('hid'))return;const n=e.target.closest('.num');if(!n||n.classList.contains('rv'))return;e.stopPropagation();e.preventDefault();n.classList.add('rv');setTimeout(()=>n.classList.remove('rv'),3000)},true);
 addEventListener('hashchange',()=>{SVY='all';route()});
-function showLock(){ss.set('mz_seen','0');pinLoad();const was=$('#lock').hidden;$('#lock').hidden=false;syncScroll();if(form)closeForm();$('#cf').hidden=true;drawDots();if(was)bioStart();else if(!bioOn())lockMode(false)}
-function drawDots(){const n=sec?.len||4;$('#lkD').innerHTML=Array.from({length:n},(_,i)=>`<i class="${i<pinBuf.length?'f':''}"></i>`).join('');const w=waitTill>Date.now();document.querySelectorAll('#lkPad button').forEach(b=>b.disabled=w)}
-async function pinKey(k){if(!sec||waitTill>Date.now())return;if(k==='bs')pinBuf=pinBuf.slice(0,-1);else if(pinBuf.length<(sec.len||6))pinBuf+=k;drawDots();
+/* the lock is drawn before the account has loaded; digits typed meanwhile are kept and checked as soon as it has */
+let lkEarly=false,lkLen=4;const lkRoot=document.documentElement;
+function lkMark(){try{const v=sec?(bioOn()?'bio':'1'):'',m=sec?`${sec.len||4}|${sec.after??5}`:'';if(localStorage.getItem('mz_lk')!==v)localStorage.setItem('mz_lk',v);if(localStorage.getItem('mz_ll')!==m)localStorage.setItem('mz_ll',m)}catch(_){}}
+function earlyLock(){if(!lkRoot.dataset.lk)return;lkEarly=true;try{lkLen=Math.min(6,Math.max(4,+(localStorage.getItem('mz_ll')||'').split('|')[0]||4))}catch(_){}$('#lock').hidden=false;lockMode(lkRoot.dataset.lk==='bio');$('#lkBioT').textContent=LANG==='en'?'Loading…':'جارٍ التحميل…';drawDots();syncScroll()}
+function earlyEnd(){delete lkRoot.dataset.lk;if(!lkEarly)return;lkEarly=false;pinBuf='';$('#lkMsg').textContent='';$('#lock').hidden=true;syncScroll()}
+function lateLock(){lkEarly=false;delete lkRoot.dataset.lk;ss.set('mz_seen','0');pinLoad();$('#lkMsg').classList.remove('soft');if(waitTill>Date.now())pinBuf='';else $('#lkMsg').textContent='';if(pinBuf||!$('#lock').classList.contains('bio')&&!bioOn())lockMode(false);else bioStart();drawDots();if(pinBuf)pinKey(null)}
+function showLock(){if(lkEarly)return lateLock();ss.set('mz_seen','0');pinLoad();const was=$('#lock').hidden;$('#lock').hidden=false;syncScroll();if(form)closeForm();$('#cf').hidden=true;drawDots();if(was)bioStart();else if(!bioOn())lockMode(false)}
+function drawDots(){const n=sec?.len||(lkEarly?lkLen:4);$('#lkD').innerHTML=Array.from({length:n},(_,i)=>`<i class="${i<pinBuf.length?'f':''}"></i>`).join('');const w=waitTill>Date.now();document.querySelectorAll('#lkPad button').forEach(b=>b.disabled=w)}
+async function pinKey(k){if(lkEarly&&!sec){if(k==='bs')pinBuf=pinBuf.slice(0,-1);else if(k!=null&&pinBuf.length<lkLen)pinBuf+=k;drawDots();const m=$('#lkMsg'),f=pinBuf.length>=lkLen;m.classList.toggle('soft',f);m.textContent=f?(LANG==='en'?'Loading…':'جارٍ التحميل…'):'';return}
+ if(!sec||waitTill>Date.now())return;if(k===null)pinBuf=pinBuf.slice(0,sec.len||4);else if(k==='bs')pinBuf=pinBuf.slice(0,-1);else if(pinBuf.length<(sec.len||6))pinBuf+=k;drawDots();
  if(pinBuf.length===(sec.len||4)){const tryPin=pinBuf;const ok=(await hashPin(tryPin,sec.salt))===sec.h;pinBuf='';
   if(ok){unlockNow()}
   else{$('#lkMsg').classList.remove('soft');tries++;pinFails++;if(pinFails>=10){pinSave();$('#lkMsg').textContent='محاولات كثيرة. سجّل الدخول بكلمة السر.';try{localStorage.setItem('mz_rpin',user.uid)}catch(_){}setTimeout(()=>{pinClear();signOutNow()},1500);return}if(tries>=5){waitTill=Date.now()+30000;tries=0;pinSave();$('#lkMsg').textContent='محاولات كثيرة. انتظر 30 ثانية.';setTimeout(()=>{$('#lkMsg').textContent='';drawDots()},30000)}else{pinSave();$('#lkMsg').textContent='الرمز غير صحيح'}drawDots()}}}
 $('#lkPad').onclick=e=>{const b=e.target.closest('button');if(!b)return;pinKey(b.hasAttribute('data-bs')?'bs':b.textContent)};
 addEventListener('keydown',e=>{if($('#lock').hidden)return;if(/^[0-9]$/.test(e.key))pinKey(e.key);else if(e.key==='Backspace')pinKey('bs')});
-$('#lkForgot').onclick=async()=>{if(!await ask('سنسجّل خروجك. بعد الدخول بكلمة السر يُلغى رمز PIN ويمكنك ضبط رمز جديد.','متابعة'))return;try{localStorage.setItem('mz_rpin',user.uid)}catch(_){}await signOutNow()};
+$('#lkForgot').onclick=async()=>{if(!user)return;if(!await ask('سنسجّل خروجك. بعد الدخول بكلمة السر يُلغى رمز PIN ويمكنك ضبط رمز جديد.','متابعة'))return;try{localStorage.setItem('mz_rpin',user.uid)}catch(_){}await signOutNow()};
 document.addEventListener('visibilitychange',()=>{if(!sec)return;if(document.hidden){if(!locked)ss.set('mz_seen',String(Date.now()))}else if(!locked&&Date.now()-(+ss.get('mz_seen')||0)>afterMs()){locked=true;pinBuf='';render()}});
 
 let auMode='in';
@@ -876,7 +883,7 @@ $('#auEmail').addEventListener('input',()=>{if($('#auEmail').dataset.t==='1')sho
 $('#auPass').addEventListener('input',()=>{showPw()});
 $('#auPass').addEventListener('blur',()=>{if((auMode==='up'||auMode==='np')&&$('#auPass').value){$('#auPass').dataset.t='1';showPw()}});
 const AUERR={'auth/invalid-credential':'البريد أو كلمة السر غير صحيحة.','auth/wrong-password':'البريد أو كلمة السر غير صحيحة.','auth/user-not-found':'لا يوجد حساب بهذا البريد.','auth/invalid-email':'اكتب بريداً إلكترونياً صحيحاً.','auth/email-already-in-use':'يوجد حساب بهذا البريد. سجّل الدخول بدلاً من ذلك.','auth/weak-password':'كلمة السر قصيرة. استخدم 8 أحرف على الأقل.','auth/too-many-requests':'محاولات كثيرة. انتظر قليلاً ثم أعد المحاولة.','auth/network-request-failed':'تعذّر الاتصال. تأكد من الإنترنت.','auth/missing-password':'اكتب كلمة السر.'};
-function showAuth(m){const same=auMode===m&&!$('#auth').hidden;auMode=m;const np=m==='np';$('#auEmailW').hidden=np;$('#auPass2W').hidden=!np;$('#auDone').hidden=true;$('#auF').hidden=false;$('.auSw').hidden=np;$('#auPass2').value='';$('#auPass2Err').textContent='';$('#auPass2').classList.remove('bad');if(!same){['#auName','#auEmail','#auPass'].forEach(k=>{const n=$(k);if(n)n.value=''})}$('#auth').hidden=false;$('#lock').hidden=true;syncScroll();const up=m==='up',rs=m==='reset';
+function showAuth(m){earlyEnd();try{localStorage.removeItem('mz_lk')}catch(_){}const same=auMode===m&&!$('#auth').hidden;auMode=m;const np=m==='np';$('#auEmailW').hidden=np;$('#auPass2W').hidden=!np;$('#auDone').hidden=true;$('#auF').hidden=false;$('.auSw').hidden=np;$('#auPass2').value='';$('#auPass2Err').textContent='';$('#auPass2').classList.remove('bad');if(!same){['#auName','#auEmail','#auPass'].forEach(k=>{const n=$(k);if(n)n.value=''})}$('#auth').hidden=false;$('#lock').hidden=true;syncScroll();const up=m==='up',rs=m==='reset';
  $('#auNameW').hidden=!up;if(np){$('#auForgot').hidden=true}$('#auth h2').textContent=np?'تعيين كلمة سر جديدة':'ميزانيتي';$('#auPassW').hidden=rs;$('#auForgot').hidden=m!=='in';$('#auMsg').textContent='';$('#auMsg').className='';
  $('#auGo').textContent=np?'حفظ كلمة السر':up?'إنشاء الحساب':rs?'إرسال رابط الاسترجاع':'دخول';
  $('#auSub').textContent=up?'أنشئ حسابك المجاني. بياناتك خاصة بك ولا يراها أحد غيرك.':rs?'اكتب بريدك وسنرسل لك رابطاً لتعيين كلمة سر جديدة.':'تابع دخلك ومصروفاتك والتزاماتك الشهرية في مكان واحد.';
@@ -943,7 +950,7 @@ async function npSubmit(){const p=$('#auPass').value,p2=$('#auPass2').value;$('#
 
 async function clearLocal(){try{await F.terminate(fs);await F.clearIndexedDbPersistence(fs)}catch(_){}}
 
-const BUILD='20261227035735';
+const BUILD='20261227043441';
 let updShown=false;
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).build;if(!v||v===BUILD)return;
  const busy=!!window.MZT?.on||!!form||dirty||lookDirty||!!W||!$('#auth').hidden&&($('#auEmail').value||$('#auPass').value);
@@ -1133,7 +1140,7 @@ let F=null,auth=null,fs=null,user=null,unsubs=[],booted=false;
 function mkDb(u){const base='users/'+u+'/';const W=x=>({exists:x.exists(),id:x.id,data:()=>x.data(),metadata:x.metadata});
  return{doc(p){const r=F.doc(fs,base+p);return{onSnapshot:(cb,er)=>F.onSnapshot(r,{includeMetadataChanges:true},x=>cb(W(x)),er),set:d=>F.setDoc(r,d),update:d=>F.setDoc(r,d,{merge:true}),delete:()=>F.deleteDoc(r)}},
  collection(p){const r=F.collection(fs,base+p);return{onSnapshot:(cb,er)=>F.onSnapshot(r,x=>cb({docs:x.docs.map(d=>({id:d.id,data:()=>d.data()}))}),er),list:async()=>(await F.getDocs(r)).docs.map(d=>d.id)}}}}
-function resetData(){cfg=null;cfgOk=false;secOk=false;sec=null;tx=[];paid={};err='';D=null;dirty=false;locked=false;pinBuf='';S.y=null;S.m=null;landed=null}
+function resetData(){cfg=null;cfgOk=false;secOk=false;sec=null;tx=[];paid={};err='';D=null;dirty=false;locked=false;if(!lkEarly)pinBuf='';S.y=null;S.m=null;landed=null}
 function syncScroll(){const o=!$('#auth').hidden||!$('#boot').classList.contains('out')&&!window.MZI?.opened()||!$('#lock').hidden;document.documentElement.classList.toggle('nos',o);if(o)window.scrollTo(0,0)}
 function bootDone(o){if(window.MZI)MZI.ready({after:introOpen,...o});else{const b=$('#boot');b.classList.add('out');b.hidden=true}syncScroll()}
 /* the page is uncovered now: let Home count up where it can be seen */
@@ -1151,14 +1158,14 @@ function tourMarks(){if(S.route!=='home'||!cfg||locked)return;const L=(a,b)=>LAN
  {q:'nav.bn a[data-r=fixed]',t:L('البنود الثابتة','Fixed items'),p:HFX()?L('علّم الراتب عند استلامه، والفاتورة عند دفعها.','Mark your salary when you receive it, and each bill when you pay it.'):L('علّم دخلك الثابت عند استلامه.','Mark your fixed income when you receive it.'),pad:4}]})}
 function introOpen(){if(cfg&&!locked&&S.route==='home'&&$('#auth').hidden&&!form){MOT.home=null;render()}}
 /* data is ready: PIN first, welcome card once for a new account, otherwise straight in */
-function introGo(){if(err)return bootDone();try{localStorage.setItem('mz_lk',sec?'1':'')}catch(_){}
+function introGo(){if(err){earlyEnd();return bootDone()}lkMark();if(!(sec&&locked))earlyEnd();
  if(sec&&locked){if(window.MZI)MZI.hold();else bootDone();return}
  if(!cfg&&user?.emailVerified){const k='mz_wel_'+user.uid;let was=true;try{was=!!localStorage.getItem(k);localStorage.setItem(k,'1')}catch(_){}if(!was)return bootDone({name:String(myName()||'').trim().split(/\s+/)[0].slice(0,18)})}
  bootDone()}
 /* reloads made by the site itself open without the animation */
 function reloadQ(){try{sessionStorage.setItem('mz_noi','1')}catch(_){}location.reload()}
 async function start(h){route();
- try{const k=Object.keys(localStorage).some(x=>x.startsWith('firebase:authUser:'));if(!k||RP){if(RP&&RP.mode!=='reset')vfLoading();else showAuth(RP?'np':'in');bootDone()}}catch(_){}
+ earlyLock();try{const k=Object.keys(localStorage).some(x=>x.startsWith('firebase:authUser:'));if(!k||RP){if(RP&&RP.mode!=='reset')vfLoading();else showAuth(RP?'np':'in');bootDone()}}catch(_){}
  try{const[A,Au,Fs]=await Promise.all([import(FBU+'firebase-app.js'),import(FBU+'firebase-auth.js'),import(FBU+'firebase-firestore.js')]);F={...Au,...Fs};
   const app=A.initializeApp(FB_CFG);auth=Au.getAuth(app);try{await Au.setPersistence(auth,Au.browserLocalPersistence)}catch(_){}
   try{fs=Fs.initializeFirestore(app,{ignoreUndefinedProperties:true,localCache:Fs.persistentLocalCache({tabManager:Fs.persistentMultipleTabManager()})})}catch(_){fs=Fs.initializeFirestore(app,{ignoreUndefinedProperties:true})}
