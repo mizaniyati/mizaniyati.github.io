@@ -587,11 +587,11 @@ async function bioVerify(a,chal,saved){const r=a.response,cd=JSON.parse(new Text
  const msg=new Uint8Array(ad.length+32);msg.set(ad);msg.set(new Uint8Array(await crypto.subtle.digest('SHA-256',r.clientDataJSON)),ad.length);
  try{if(saved.alg===-257){const k=await crypto.subtle.importKey('spki',ub64(saved.pk),{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);return await crypto.subtle.verify('RSASSA-PKCS1-v1_5',k,r.signature,msg)}
   const k=await crypto.subtle.importKey('spki',ub64(saved.pk),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);return await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},k,derToRaw(r.signature),msg)}catch(_){return false}}
-function unlockNow(){pinClear();pinBuf='';locked=false;$('#lkMsg').textContent='';ss.set('mz_seen',String(Date.now()));$('#lock').hidden=true;if(window.MZI?.state.endsWith('/idle'))MZI.play();render()}
-function lockMode(bio,msg){const en=LANG==='en';$('#lock').classList.toggle('bio',bio);$('#lkBio').hidden=!bio;['#lkT','#lkD','#lkPad','#lkForgot'].forEach(q=>$(q).hidden=bio);
+function unlockNow(){pinClear();pinBuf='';locked=false;$('#lkMsg').textContent='';ss.set('mz_seen',String(Date.now()));$('#lock').hidden=true;$('#lock').classList.remove('still');if(window.MZI?.state.endsWith('/idle'))MZI.play();render()}
+function lockMode(bio,msg){const en=LANG==='en',wasBio=$('#lock').classList.contains('bio')&&!$('#lock').hidden;$('#lock').classList.toggle('bio',bio);$('#lkBio').hidden=!bio;['#lkT','#lkD','#lkPad','#lkForgot'].forEach(q=>$(q).hidden=bio);
  $('#lkBioB').innerHTML=bioIcon();$('#lkBioB').setAttribute('aria-label',en?'Unlock with Face ID or fingerprint':'الفتح بالبصمة');$('#lkBioP').innerHTML=`<i aria-hidden="true">•••</i>${en?'Use PIN instead':'الدخول بالرمز'}`;
  const k=$('#lkBioK');k.hidden=!bioOn();k.innerHTML=bioIcon();k.setAttribute('aria-label',en?'Unlock with Face ID or fingerprint':'الفتح بالبصمة');
- if(!bio){$('#lock').classList.remove('rise');void $('#lock').offsetWidth;$('#lock').classList.add('rise');if(msg!=null){$('#lkMsg').textContent=msg;$('#lkMsg').classList.toggle('soft',!!msg)}}}
+ $('#lock').classList.toggle('rise',!bio&&wasBio&&!lkEarly);if(!bio){if(msg!=null){$('#lkMsg').textContent=msg;$('#lkMsg').classList.toggle('soft',!!msg)}}}
 async function bioTry(){if(bioBusy||!bioOn()||$('#lock').hidden)return;const saved=bioGet(),en=LANG==='en';bioBusy=true;$('#lkBioT').textContent=en?'Checking it’s you…':'جارٍ التحقق…';$('#lkBioB').classList.add('on');
  const chal=rnd(32);let ok=false;
  try{const a=await navigator.credentials.get({publicKey:{challenge:chal,rpId:location.hostname,allowCredentials:[{type:'public-key',id:ub64(saved.id),transports:['internal']}],userVerification:'required',timeout:60000}});ok=!!a&&await bioVerify(a,chal,saved)}catch(_){ok=false}
@@ -854,10 +854,10 @@ addEventListener('hashchange',()=>{SVY='all';route()});
 /* the lock is drawn before the account has loaded; digits typed meanwhile are kept and checked as soon as it has */
 let lkEarly=false,lkLen=4;const lkRoot=document.documentElement;
 function lkMark(){try{const v=sec?(bioOn()?'bio':'1'):'',m=sec?`${sec.len||4}|${sec.after??5}`:'';if(localStorage.getItem('mz_lk')!==v)localStorage.setItem('mz_lk',v);if(localStorage.getItem('mz_ll')!==m)localStorage.setItem('mz_ll',m)}catch(_){}}
-function earlyLock(){if(!lkRoot.dataset.lk)return;lkEarly=true;try{lkLen=Math.min(6,Math.max(4,+(localStorage.getItem('mz_ll')||'').split('|')[0]||4))}catch(_){}$('#lock').hidden=false;lockMode(lkRoot.dataset.lk==='bio');$('#lkBioT').textContent=LANG==='en'?'Loading…':'جارٍ التحميل…';drawDots();syncScroll()}
+function earlyLock(){if(!lkRoot.dataset.lk)return;lkEarly=true;$('#lock').classList.add('still');try{lkLen=Math.min(6,Math.max(4,+(localStorage.getItem('mz_ll')||'').split('|')[0]||4))}catch(_){}$('#lock').hidden=false;lockMode(lkRoot.dataset.lk==='bio');$('#lkBioT').textContent=LANG==='en'?'Loading…':'جارٍ التحميل…';drawDots();syncScroll()}
 function earlyEnd(){delete lkRoot.dataset.lk;if(!lkEarly)return;lkEarly=false;pinBuf='';$('#lkMsg').textContent='';$('#lock').hidden=true;syncScroll()}
 function lateLock(){lkEarly=false;delete lkRoot.dataset.lk;ss.set('mz_seen','0');pinLoad();$('#lkMsg').classList.remove('soft');if(waitTill>Date.now())pinBuf='';else $('#lkMsg').textContent='';if(pinBuf||!$('#lock').classList.contains('bio')&&!bioOn())lockMode(false);else bioStart();drawDots();if(pinBuf)pinKey(null)}
-function showLock(){if(lkEarly)return lateLock();ss.set('mz_seen','0');pinLoad();const was=$('#lock').hidden;$('#lock').hidden=false;syncScroll();if(form)closeForm();$('#cf').hidden=true;drawDots();if(was)bioStart();else if(!bioOn())lockMode(false)}
+function showLock(){if(lkEarly)return lateLock();ss.set('mz_seen','0');pinLoad();const was=$('#lock').hidden;$('#lock').hidden=false;syncScroll();if(form)closeForm();$('#cf').hidden=true;drawDots();if(was)bioStart();else if(!bioOn()&&$('#lock').classList.contains('bio'))lockMode(false)}
 function drawDots(){const n=sec?.len||(lkEarly?lkLen:4);$('#lkD').innerHTML=Array.from({length:n},(_,i)=>`<i class="${i<pinBuf.length?'f':''}"></i>`).join('');const w=waitTill>Date.now();document.querySelectorAll('#lkPad button').forEach(b=>b.disabled=w)}
 async function pinKey(k){if(lkEarly&&!sec){if(k==='bs')pinBuf=pinBuf.slice(0,-1);else if(k!=null&&pinBuf.length<lkLen)pinBuf+=k;drawDots();const m=$('#lkMsg'),f=pinBuf.length>=lkLen;m.classList.toggle('soft',f);m.textContent=f?(LANG==='en'?'Loading…':'جارٍ التحميل…'):'';return}
  if(!sec||waitTill>Date.now())return;if(k===null)pinBuf=pinBuf.slice(0,sec.len||4);else if(k==='bs')pinBuf=pinBuf.slice(0,-1);else if(pinBuf.length<(sec.len||6))pinBuf+=k;drawDots();
@@ -950,7 +950,7 @@ async function npSubmit(){const p=$('#auPass').value,p2=$('#auPass2').value;$('#
 
 async function clearLocal(){try{await F.terminate(fs);await F.clearIndexedDbPersistence(fs)}catch(_){}}
 
-const BUILD='20261227043441';
+const BUILD='20261227050114';
 let updShown=false;
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).build;if(!v||v===BUILD)return;
  const busy=!!window.MZT?.on||!!form||dirty||lookDirty||!!W||!$('#auth').hidden&&($('#auEmail').value||$('#auPass').value);
