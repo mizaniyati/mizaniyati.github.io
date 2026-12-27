@@ -1,8 +1,10 @@
 /* ميزانيتي — حركة الفتح / opening animation
-   الحالة تُحدَّد في رأس index.html (data-intro): first | again | logged | lock | none
+   الحالة تُحدَّد في رأس index.html (data-intro): first | again | logged | coin | lock | none
    MZI.ready()        الصفحة جاهزة: تهبط العملة وتُفتح
    MZI.ready({name})  حساب جديد: تهبط العملة وتخرج بطاقة الترحيب (مرة واحدة)
    MZI.hold()         شاشة القفل تظهر أولاً، وتُؤجَّل الحركة إلى ما بعد الفتح
+   coin             قفل وفتح جديد: العملة أولاً، ثم تستقر المحفظة على شاشة القفل
+   MZI.unlock(f)    بعد الفتح: تطير المحفظة من القفل إلى الشعار (مرة واحدة لكل فتح جديد)
    MZI.play()         تشغيلها بعد تسجيل الدخول */
 window.MZI=(()=>{
 const root=document.documentElement,$=s=>document.querySelector(s),el=$('#boot');
@@ -10,7 +12,7 @@ const cur=$('#iCur'),ic=$('#iIc'),wal=$('#iWal'),coin=$('#iCoin'),rip=$('#iRip')
 const OUT='cubic-bezier(.2,.8,.25,1)',IO='cubic-bezier(.65,0,.2,1)',CL=[322/512,306/512];
 const calm=()=>{try{return matchMedia('(prefers-reduced-motion:reduce)').matches||!el.animate}catch(_){return true}};
 const en=()=>root.lang==='en';
-let kind=root.dataset.intro||'none',st='idle',run=[],used=new Set(),t0=0,b,W,H,u,S,fast=false,after=null,card=false,hid=[],tm=[],opened=false;
+let kind=root.dataset.intro||'none',st='idle',run=[],used=new Set(),t0=0,b,W,H,u,S,fast=false,after=null,card=false,hid=[],tm=[],opened=false,cold=kind==='coin',setl=false;
 // idle | wait (بانتظار البيانات) | play | card (بانتظار «ابدأ») | held (القفل ظاهر)
 const G=k=>$('#iW'+k);
 function size(){W=el.clientWidth||innerWidth;H=el.clientHeight||innerHeight;u=Math.min(W,430)/390;S=240*u;wal.style.width=wal.style.height=S+'px';ic.style.width=ic.style.height=96*u+'px'}
@@ -38,6 +40,20 @@ function begin(){el.hidden=false;el.classList.remove('out');clear();size();t0=pe
   an(G('Note'),fly,460,520,'ease-out');an(G('Card'),fly,680,520,'ease-out');an(G('Strap'),[{transform:'scaleX(.04)'},{transform:'scaleX(1)'}],1160,300,OUT)}
  else{b=place().b;an(wal,[{transform:`translate(${b.x+S*.06}px,${b.y+40}px) scale(.88)`,opacity:0},{transform:tr(b),opacity:1}],60,420,OUT)}
  wt.textContent=en()?'Loading…':'جارٍ التحميل…';wt.style.top=b.y+S*.92+'px';tm.push(setTimeout(()=>{if(st==='wait')wt.classList.add('on')},2600))}
+// العملة ثم القفل: لا تنتظر البيانات، فالقفل نفسه ينتظرها
+const LK=()=>{const e=$('#lock .lkLogo'),r=e?.getBoundingClientRect();return(!$('#lock').hidden||root.dataset.lk)&&r&&r.width>8?{e,x:r.left,y:r.top,w:r.width}:null};
+function settle(){const g=LK();setl=true;if(!g){kind='logged';return open(false)}
+ g.e.style.visibility='hidden';hid.push(g.e);ic.style.transform=ti(g);show(ic);an(wal,[{transform:tr(b)},{transform:tr(g)}],0,480,IO);an(cur,[{opacity:1},{opacity:0}],60,320);
+ document.querySelectorAll('#lock>*:not(.lkLogo):not([hidden])').forEach((e,i)=>an(e,[{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],240+Math.min(i,5)*30,300,OUT));
+ if(fast)run.forEach(x=>x.finish());later(()=>{hid.forEach(e=>e.style.visibility='');hid=[];clear();st='held';root.dataset.intro='lock';el.classList.add('out');el.hidden=true;try{window.syncScroll?.()}catch(_){}},620)}
+function coinLock(){st='play';b=mid(H*.44);run.forEach(a=>a.cancel());run=[];used.clear();an(G('Clasp'),[{opacity:0},{opacity:0}],0,1);
+ an(wal,[{transform:`translate(${b.x+S*.06}px,${b.y+40}px) scale(.88)`,opacity:0},{transform:tr(b),opacity:1}],40,380,OUT);drop(260);later(settle,980)}
+function unlock(f){if(!cold||calm()){cold=false;if(st==='held'||st==='idle'){kind='off';st='idle';clear();el.hidden=true;root.dataset.intro='off'}return}
+ cold=false;hid.forEach(e=>e.style.visibility='');hid=[];const g=LK(),lb=getComputedStyle($('#lock')).background;clear();if(!g){done();return}
+ size();kind='logged';root.dataset.intro='logged';st='play';opened=false;fast=false;after=f||null;ic.style.zIndex=1;wal.style.zIndex=2;el.hidden=false;el.classList.remove('out');ic.style.transform=ti(g);wal.style.transform=tr(g);cur.style.background=lb;show(cur,ic,wal);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{if(st!=='play')return;opened=true;try{window.syncScroll?.()}catch(_){}const t=target();
+  if(t){t.e.style.visibility='hidden';hid.push(t.e);an(wal,[{transform:tr(g)},{transform:tr(t)}],0,560,IO);an(ic,[{transform:ti(g)},{transform:ti(t)}],0,560,IO)}else{an(wal,[{opacity:1},{opacity:0}],0,220);an(ic,[{opacity:1},{opacity:0}],0,220)}
+  an(cur,[{opacity:1},{opacity:0}],190,330);later(()=>{const f=after;after=null;try{f?.()}catch(_){}},140);later(()=>{ic.style.zIndex=wal.style.zIndex='';wal.style.transform='';cur.style.background='';done()},590)}))}
 // الشعار الحقيقي الظاهر الآن في الصفحة
 function target(){for(const q of ['#auth:not([hidden]) .lkLogo','.brand .lg']){const e=$(q),r=e?.getBoundingClientRect();if(r&&r.width>8&&r.top>=0&&r.top<H)return{e,x:r.left,y:r.top,w:r.width}}return null}
 function open(shrink){st='play';opened=true;try{window.syncScroll?.()}catch(_){}const g=target(),dur=shrink?720:580;
@@ -63,10 +79,10 @@ function welcome(name,at){card=true;const p=place(),E=en();hi.style.top=p.top+'p
  later(()=>{st='card';try{go.focus({preventScroll:true})}catch(_){}},at+1080);if(fast)run.forEach(x=>x.finish())}
 function ready(o){
  if(kind==='none'||kind==='lock'&&st==='idle'&&calm()){if(!el.hidden&&!el.classList.contains('out')){el.classList.add('out');setTimeout(()=>{if(st==='idle')el.hidden=true},300)}kind='off';root.dataset.intro='off'}
+ if(kind==='coin'||st==='held'||kind==='lock'){cold=false;if(kind==='coin'&&st!=='held'){if(o?.after)after=o.after;return}kind='off';st='idle';root.dataset.intro='off';clear();el.classList.add('out');el.hidden=true;try{o?.after?.()}catch(_){}return}
  if(o?.after)after=o.after;
  if(calm()){after=null;return}
- if(st==='held'||kind==='lock'){kind='logged';root.dataset.intro='logged';begin()}
- else if(st==='idle'&&o&&'name' in o){kind='logged';root.dataset.intro='logged';begin()}
+ if(st==='idle'&&o&&'name' in o){kind='logged';root.dataset.intro='logged';begin()}
  if(st!=='wait'){if(st==='idle')after=null;return}
  st='play';wt.classList.remove('on');
  const el0=performance.now()-t0,first=kind==='first',at=Math.max(0,(first?1420:320)-el0);drop(at);
@@ -76,14 +92,14 @@ function ready(o){
   an(nm,[{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],at+380,380,OUT);an(nm,[{opacity:1},{opacity:0}],at+1460,220)}
  if(fast)run.forEach(x=>x.finish());
  later(()=>open(first),at+(first?1480:720))}
-function hold(){if(st==='play'||st==='card')return;if(kind==='none'||kind==='off')return ready();if(calm()){kind='none';return ready()}if(st==='held')return;clear();st='held';el.classList.add('out');el.hidden=true}
+function hold(){if(kind==='coin'&&!calm()||st==='play'||st==='card')return;if(kind==='none'||kind==='off')return ready();if(calm()){kind='none';return ready()}if(st==='held')return;clear();st='held';el.classList.add('out');el.hidden=true}
 function play(){if(calm()||st!=='idle')return;kind='logged';root.dataset.intro='logged';begin()}
 go.onclick=e=>{e.stopPropagation();if(!card||st==='out')return;card=false;st='out';run.forEach(a=>a.finish());const o=[{opacity:1},{opacity:0}],h=tk.offsetHeight;an(hi,o,0,200);an(go,o,0,160);
  an(tk,[{transform:'none',opacity:1},{transform:`translateY(${h*.8}px) scale(.55)`,opacity:1,offset:.85},{transform:`translateY(${h*.8}px) scale(.55)`,opacity:0}],0,360,IO);later(()=>open(false),380)};
 // كبسة على الشاشة تتخطى الحركة
-el.addEventListener('click',()=>{if(kind==='none'||st==='idle'||st==='out')return;const w=tm;fast=true;run.forEach(a=>a.finish());if(card){st='card';return}if(st==='play'){w.forEach(clearTimeout);tm=[];opened?(()=>{const f=after;after=null;f?.();done()})():open(false)}});
+el.addEventListener('click',()=>{if(kind==='none'||st==='idle'||st==='out')return;const w=tm;fast=true;run.forEach(a=>a.finish());if(kind==='coin'){if(!setl){w.forEach(clearTimeout);tm=[];settle()}return}if(card){st='card';return}if(st==='play'){w.forEach(clearTimeout);tm=[];opened?(()=>{const f=after;after=null;f?.();done()})():open(false)}});
 addEventListener('resize',()=>{if(st==='wait'){const f=fast;begin();fast=f;if(f)run.forEach(a=>a.finish())}});
 if(calm()&&kind!=='none'){kind='none';root.dataset.intro='none'}
-if(kind==='first'||kind==='again'||kind==='logged')begin();
-return{ready,hold,play,opened:()=>opened,busy:()=>st!=='idle'&&st!=='held'&&!opened,on:()=>st!=='idle'&&st!=='held',get state(){return kind+'/'+st}}
+if(kind==='first'||kind==='again'||kind==='logged')begin();else if(kind==='coin'){begin();coinLock()}
+return{ready,hold,play,unlock,opened:()=>opened,busy:()=>st!=='idle'&&st!=='held'&&!opened,on:()=>st!=='idle'&&st!=='held',get state(){return kind+'/'+st}}
 })();
