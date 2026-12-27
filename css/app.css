@@ -301,3 +301,8 @@ section.card:has(.cmp){position:relative;z-index:20}
 
 html[data-lk] #lock,html[data-lk] #lock *{animation:none!important}html[data-lk] #boot{display:none!important}html[data-lk] #lock[hidden]{display:flex!important}html[data-lk=bio] #lock[hidden]>:not(.lkLogo):not(h2),html[data-lk][lang=en] #lock[hidden]>:not(.lkLogo){visibility:hidden}
 #lock.still .lkLogo{animation:none!important}
+
+.wbx:empty{display:none}.wbx{margin-top:10px;display:grid;gap:8px}
+.wq5{display:grid;gap:8px;padding:12px;border-radius:14px;background:color-mix(in srgb,var(--acc) 9%,transparent);font-size:15px;line-height:1.5}.wq5 .in{width:100%;min-height:46px}.wq5 small{color:var(--mut);font-size:13.5px}
+.wh5{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;color:var(--mut)}.wh5 .lnk{min-height:44px;padding-inline:10px}
+.wl5{display:block}
