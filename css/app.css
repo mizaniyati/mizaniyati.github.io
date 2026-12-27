@@ -298,3 +298,5 @@ section.card:has(.cmp){position:relative;z-index:20}
 .itg.gi{--ig:light-dark(#0b7a5b,#5fd3ae);margin-top:10px}.itg.ge{--ig:light-dark(#b3261e,#ff9a90)}
 @media(max-width:699px){#view[data-r=prefs] .ed.open .r{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) 44px}#view[data-r=prefs] .ed.open select{padding-inline:12px 30px;font-size:15px}}
 .eds.hl{outline:2px solid var(--acc);outline-offset:2px}
+
+html[data-lk] #lock,html[data-lk] #lock *{animation:none!important}html[data-lk] #boot{display:none!important}html[data-lk] #lock[hidden]{display:flex!important}html[data-lk=bio] #lock[hidden]>:not(.lkLogo):not(h2),html[data-lk][lang=en] #lock[hidden]>:not(.lkLogo){visibility:hidden}
