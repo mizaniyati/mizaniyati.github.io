@@ -280,3 +280,15 @@ html[dir=rtl] #auth{background:radial-gradient(62% 78% at 30% 62%,color-mix(in s
 .wzx{display:flex;justify-content:space-between;align-items:center;width:100%;margin:18px 0 10px;padding:12px 14px;min-height:48px;border:1px solid var(--line);border-radius:12px;background:none;color:inherit;font:inherit;cursor:pointer}.wzx[aria-expanded=true] svg{transform:rotate(180deg)}
 .flh{display:flex;justify-content:space-between;align-items:center}.flh .lnk{min-height:36px;margin-top:8px}
 @media(max-width:400px){.wz .row .in::placeholder{font-size:14px}}@media(max-width:360px){.wz .row,.wzc{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) 44px;gap:5px}.wz .row [data-wv$=name]{font-size:14px}.wz .row .in::placeholder{font-size:12px}.wz .row .in{padding-inline:6px!important}}
+
+.cm{position:relative;flex:none;display:inline-flex}.cmb{width:44px;height:44px;margin:-6px 0;margin-inline-end:-8px;border:0;border-radius:12px;background:none;color:var(--mut);display:grid;place-items:center;cursor:pointer}.cmb:hover,.cmb[aria-expanded=true]{background:var(--line);color:var(--ink)}
+#view[data-r=prefs] .rh{flex-wrap:nowrap}#view[data-r=prefs] .rh h2{min-width:0}
+.cmp{position:absolute;top:calc(100% + 4px);inset-inline-end:-4px;z-index:30;min-width:180px;padding:6px;border-radius:14px;background:var(--bg);border:1px solid var(--line);box-shadow:0 12px 32px #0003;display:grid}
+.cmi,.cmp .cpy{display:flex;align-items:center;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:none;color:var(--ink);font:inherit;font-size:16px;font-weight:500;text-align:start;cursor:pointer;width:100%;white-space:nowrap}.cmi:hover,.cmp .cpy:hover{background:var(--line)}
+section.card:has(.cmp){position:relative;z-index:20}
+
+.seg.tri{grid-template-columns:1.15fr 1.45fr .7fr;gap:2px}.seg.tri button{padding:0 4px;line-height:1.25}
+@media(max-width:400px){.seg.tri button{font-size:14px}#view[data-r=prefs] .rh h2{font-size:18px}}@media(max-width:360px){.seg.tri button{font-size:13px}#view[data-r=prefs] .rh h2{font-size:16.5px}html[dir=ltr] #view[data-r=prefs] .rh h2{font-size:15px}}
+.yr{display:flex;align-items:center;gap:12px;min-height:56px;border-top:1px solid var(--line)}.yr b{font-size:18px}.yr small{flex:1;color:var(--mut);font-size:14px}.yrs>.btn{margin-top:10px}.yrs p{margin-bottom:10px}
+.dkpt .seg.tri{width:min(560px,100%)}.dkpt .chips{flex:none}.dkpt+section{margin-top:14px}
+@media(min-width:1100px){.dkit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;align-items:start}.dkit>:not(.eds):not(.ed){grid-column:1/-1}.dkit>.eds,.dkit>.ed{margin:0}.dkit>.btn{justify-self:start}.dkit>.rol{grid-column:1/-1}}
