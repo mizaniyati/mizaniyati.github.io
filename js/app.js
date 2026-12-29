@@ -89,7 +89,7 @@ function normCfg(c){if(!c||typeof c!=='object'||Array.isArray(c))return null;con
  o.quick=(Array.isArray(c.quick)?c.quick:[]).filter(q=>q&&typeof q==='object'&&SAFEID.test(String(q.id||''))&&(q.k==='exp'||q.k==='inc')&&String(q.name||'').trim()).slice(0,30).map(q=>({id:String(q.id),k:q.k,name:String(q.name).trim().slice(0,40),amt:Math.max(0,+q.amt||0),cat:String(q.cat||'').slice(0,80)}));o.qHide=c.qHide===true;return o}
 function normPaid(v){const o={ids:[],at:{},amt:{}};if(!v||typeof v!=='object')return o;
  o.ids=(Array.isArray(v.ids)?v.ids:[]).map(String).filter(i=>SAFEID.test(i));
- for(const f of['at','amt'])if(v[f]&&typeof v[f]==='object')for(const[i,n]of Object.entries(v[f]))if(SAFEID.test(i)&&isFinite(+n))o[f][i]=+n;return o}
+ for(const f of['at','amt'])if(v[f]&&typeof v[f]==='object')for(const[i,n]of Object.entries(v[f]))if(SAFEID.test(i)&&n!=null&&n!==''&&isFinite(+n))o[f][i]=+n;return o}
 const toNum=s=>{s=String(s??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٫٬,،]/g,'.').replace(/[^\d.\-]/g,'');const p=s.indexOf('.');if(p>=0)s=s.slice(0,p+1)+s.slice(p+1).replace(/\./g,'');const n=parseFloat(s);return isFinite(n)?Math.round(n*1000)/1000:NaN};
 const DAYS=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const p2=n=>String(n).padStart(2,'0');
@@ -981,7 +981,7 @@ async function npSubmit(){const p=$('#auPass').value,p2=$('#auPass2').value;$('#
 
 async function clearLocal(){try{await F.terminate(fs);await F.clearIndexedDbPersistence(fs)}catch(_){}}
 
-const BUILD='20261227073237';
+const BUILD='20261230011310';
 let updShown=false;
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).build;if(!v||v===BUILD)return;
  const busy=!!window.MZT?.on||!!form||dirty||lookDirty||!!W||!$('#auth').hidden&&($('#auEmail').value||$('#auPass').value);
@@ -1062,7 +1062,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,a')
   $('#asT').textContent=(x.k==='sav'?(wd?'سحب من الصندوق':'إيداع في الصندوق'):(x.cat||KN[x.k]))+' · '+nf.format(Math.abs(x.amount));$('#asS').textContent=[x.note,w?w.day+' · '+w.tm:''].filter(Boolean).join(' · ');$('#as').hidden=false;return}
  if(d.tx){const x=tx.find(v=>v.id===d.tx);if(x)openForm({...x,amount:String(Math.abs(x.amount)),wd:x.k==='sav'&&x.amount<0});return}
  if(d.paid){togglePaid(S.y,S.m,d.paid).catch(()=>{});return}
- if(d.ame){const c=calc(S.y,S.m),i=c.items.find(x=>x.id===d.ame);if(!i)return;const v=await editAmt(i.name,i.amount,i.ov?i.base:i.amount,!!i.ov);if(v===undefined)return;const k=K(S.y,S.m);
+ if(d.ame){const c=calc(S.y,S.m),i=c.items.find(x=>x.id===d.ame);if(!i)return;let v=await editAmt(i.name,i.amount,i.ov?i.base:i.amount,!!i.ov);if(v===undefined||(!i.ov&&v===i.amount))return;if(i.ov&&v===i.base)v=null;const k=K(S.y,S.m);
   paid[k]=paid[k]||{ids:pids(k)};paid[k].amt={...(paid[k].amt||{}),[i.id]:v===null?null:v};render();
   try{await write('paid/'+k,()=>db.doc('paid/'+k).update({amt:{[i.id]:v===null?null:v},ids:pids(k),at:pat(k)}));toast(v===null?(LANG==='en'?'Back to the original amount':'رجع للمبلغ الأصلي'):'تم الحفظ')}catch(_){}return}
  if(d.jsel){selJ=d.jsel;render();return}
