@@ -718,7 +718,7 @@ async function doRestore(file){let B;try{B=JSON.parse(await file.text())}catch(_
 const CAPDEF_=()=>LANG==='en'?['Food & groceries','Restaurants & outings','Coffee & drinks','Transport & fuel','Clothes & shoes','Personal care','Gifts & occasions']:['طعام وبقالة','مطاعم وطلعات','قهوة ومشروبات','مواصلات ووقود','ملابس وأحذية','عناية شخصية','هدايا ومناسبات'];
 const FXSUG_=()=>LANG==='en'?['Rent','Car installment','Loan installment','Electricity bill','Water bill','Internet bill','Phone bill','Social security','Subscriptions']:['إيجار','قسط سيارة','قسط قرض','فاتورة كهرباء','فاتورة مياه','فاتورة الإنترنت','فاتورة الهاتف','الضمان الاجتماعي','اشتراكات'];
 let W=null;
-function wizInit(){const d=new Date();W={st:1,mode:'',pay:'',hasFx:null,cur:curGuess(),curSym:'',sal:'',ext:'',items:[],ym:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`,amt:'',sav:'',caps:CAPDEF_().map(n=>({name:n,amount:''})),icats:ICATS.slice(0,-1).map(n=>({name:shN(n)})),icO:null}}
+function wizInit(){const d=new Date();W={st:1,mode:'',pay:'',hasFx:null,cur:curGuess(),curSym:'',sal:'',ext:'',items:[],ym:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`,amt:'',sav:'',caps:CAPDEF_().map(n=>({name:n,amount:''})),icats:['عمل إضافي',...ICATS.slice(1,-1)].map(n=>({name:shN(n)})),icO:null}}
 function wizRead(){document.querySelectorAll('[data-wv]').forEach(n=>{const[k,i,f]=n.dataset.wv.split('|');if(i==null)W[k]=n.value;else W[k][+i][f]=n.value})}
 function wizHTML(){if(!W)wizInit();const st=W.st,nm=esc(user?.displayName||'');const bar=`<div class="stp">${[1,2,3,4,5].map(i=>`<i class="${i<=st?'on':''}"></i>`).join('')}</div>`;
  const nav=(next,back=true)=>`<div class="acts">${back?'<button class="btn" data-w="back">رجوع</button>':''}<button class="btn p" data-w="${next}">${next==='done'?'ابدأ الاستخدام':'التالي'}</button></div><p id="wzMsg" class="mut" role="alert" style="color:var(--bad)"></p>`;
@@ -981,7 +981,7 @@ async function npSubmit(){const p=$('#auPass').value,p2=$('#auPass2').value;$('#
 
 async function clearLocal(){try{await F.terminate(fs);await F.clearIndexedDbPersistence(fs)}catch(_){}}
 
-const BUILD='20261230011310';
+const BUILD='20261230150013';
 let updShown=false;
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).build;if(!v||v===BUILD)return;
  const busy=!!window.MZT?.on||!!form||dirty||lookDirty||!!W||!$('#auth').hidden&&($('#auEmail').value||$('#auPass').value);
