@@ -99,6 +99,7 @@ const sum=a=>a.reduce((t,x)=>t+(+x.amount||0),0);
 
 let db=null,dl=null,dict=null,cfg=null,cfgOk=false,tx=[],paid={},err='';
 let S={route:'home',y:null,m:null,f:'all',yy:null,py:null,lc:''};
+const SAVEBAR='<div class="savebar"><div><span>لديك تغييرات غير محفوظة</span><button class="btn" data-act="undo">تراجع</button><button class="btn p" data-act="save">حفظ</button></div></div>';
 let D=null,dirty=false,form=null,qtxt='';
 const PAL={green:['أخضر','#0b765c','#4fd1ac','#14a483','#14a483','#e3f5ef','#12302a','#0c7a5f'],sky:['سماوي','#0b6f8c','#6fd3ee','#129fc6','#129fc6','#e2f4f9','#10303a','#0b7593'],blue:['أزرق','#2558c4','#8fb2ff','#2f6fe4','#2f6fe4','#e7efff','#17264a','#2f6fe4'],purple:['بنفسجي','#5546d6','#b3a9ff','#6b5cf0','#6b5cf0','#eeebff','#231f4a','#6b5cf0'],burgundy:['عنابي','#a8335a','#f2a0bd','#c2416b','#c2416b','#fbe9ef','#3a1a27','#c2416b'],orange:['برتقالي','#a14e0e','#ffb27a','#e07a2e','#e07a2e','#fdf0e4','#3a2513','#a8520f'],graphite:['رمادي أنيق','#46505e','#c3cbd6','#5f6b7a','#5f6b7a','#eceef1','#23272d','#5f6b7a']};
 const PALOLD={navy:'green',royal:'blue',black:'graphite',petrol:'green',olive:'green'};
@@ -223,6 +224,13 @@ function write(path,fn){wq[path]=(wq[path]||Promise.resolve()).catch(()=>{}).the
 const pend={},pendT={};
 function pids(k){return pend[k]?[...pend[k].ids]:(paid[k]?.ids||[])}
 function pat(k){return pend[k]?pend[k].at:(paid[k]?.at||{})}
+async function tapPaid(y,m,id){const k=K(y,m),ts=+pat(k)[id]||0;
+ if(!pids(k).includes(id)||(ts&&Date.now()-ts<10000))return togglePaid(y,m,id); /* a mark made a moment ago comes off at once */
+ const en=LANG==='en',i=calc(y,m).items.find(x=>x.id===id),nm=i?.name||'',inc=i&&i.type!=='exp',w=ts?whenTxt(ts):null,ch=chain(y,m),bal=ch&&!(ch.first&&ch.md==='sal'&&ch.pa==='start');
+ const L=en?[`Set “${nm}” back to not ${inc?'received':'paid'}?`,(w?`You marked it ${inc?'received':'paid'} on ${new Date(ts).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}. That time will be erased`:'It will show as not '+(inc?'received':'paid'))+(bal?(inc?' and the amount leaves your balance.':' and the amount returns to your balance.'):'.')]
+  :[`هل تريد إعادة «${nm}» إلى غير ${inc?'مستلَم':'مدفوع'}؟`,(w?`سجّلت ${inc?'استلامه':'دفعه'} ${w.day}، ${w.tm}. سيُحذف وقت ${inc?'الاستلام':'الدفع'}`:`سيظهر أنه لم ${inc?'يُستلم':'يُدفع'}`)+(bal?(inc?' ويُخصم المبلغ من رصيدك.':' ويعود المبلغ إلى رصيدك.'):'.')];
+ const p=$('#cfMsg');p.classList.add('two5');const ok=await ask(L.join('\n'),en?(inc?'Yes, not received':'Yes, not paid'):(inc?'نعم، لم يُستلم':'نعم، لم يُدفع'),en?(inc?'Keep as received':'Keep as paid'):(inc?'إبقاؤه مستلَماً':'إبقاؤه مدفوعاً'));p.classList.remove('two5');
+ if(ok&&pids(k).includes(id))return togglePaid(y,m,id)}
 function togglePaid(y,m,id){const k=K(y,m);const st=new Set(pids(k)),at={...pat(k)};if(st.has(id)){st.delete(id);delete at[id]}else{st.add(id);at[id]=Date.now()}pend[k]={ids:st,at};render();
  clearTimeout(pendT[k]);pendT[k]=setTimeout(()=>flushPaid(k),450);return Promise.resolve()}
 async function flushPaid(k){const snap=pend[k];if(!snap)return;const body={ids:[...snap.ids],at:snap.at,amt:paid[k]?.amt||{}};
@@ -458,7 +466,7 @@ V.prefs=()=>{if(!D)D=structuredClone(cfg);for(const q of Object.values(D.periods
  <input class="in" data-v="it|${esc(i.id)}|amount" inputmode="decimal" value="${esc(i.amount)}" aria-label="المبلغ"><button class="x" data-act="delitem" data-id="${esc(i.id)}" aria-label="حذف البند">×</button></div><div class="wbx" data-wbx="${esc(i.id)}" data-notr>${wasBox(i,y)}</div>
  <div class="mc">${p.months.map(m=>`<button data-act="mon" data-id="${esc(i.id)}" data-m="${m}" aria-pressed="${(i.months||[]).includes(m)}">${m}</button>`).join('')}${p.months.length>1?`<button data-act="allm" data-id="${esc(i.id)}" style="width:auto;padding:0 10px">الكل</button>`:''}</div><button class="btn sm" data-act="closeit" data-id="${esc(i.id)}" style="margin-top:10px">تم</button></div>`:`<button class="eds" data-act="openit" data-id="${esc(i.id)}"><span class="nm"><b>${esc(i.name||'بند جديد')}</b><small>${esc(TYPES[i.type]||'')} · ${(i.months||[]).length===p.months.length?'كل الأشهر':(i.months||[]).length?'أشهر: '+esc((i.months||[]).join('، ')):'بدون أشهر'}</small>${wasNext(i,y).length?`<small class="wl5" data-notr>${esc(wasTxt(i,y))}</small>`:''}</span>${N(i.amount)}<span class="chev"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="M15 5l-7 7 7 7"/></svg></span></button>`).join(''))}
  ${reo?'':'<button class="btn" data-act="additem">+ إضافة بند</button>'}</section>`}
- ${dirty?'<div class="savebar"><div><span>لديك تغييرات غير محفوظة</span><button class="btn" data-act="undo">تراجع</button><button class="btn p" data-act="save">حفظ</button></div></div>':''}`};
+ ${dirty?SAVEBAR:''}`};
 
 /* ---------- desktop views (>=1160px) ---------- */
 const DKQ=matchMedia('(min-width:1000px)');const DK=()=>DKQ.matches;
@@ -981,7 +989,7 @@ async function npSubmit(){const p=$('#auPass').value,p2=$('#auPass2').value;$('#
 
 async function clearLocal(){try{await F.terminate(fs);await F.clearIndexedDbPersistence(fs)}catch(_){}}
 
-const BUILD='20261230150013';
+const BUILD='20261231073752';
 let updShown=false;
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).build;if(!v||v===BUILD)return;
  const busy=!!window.MZT?.on||!!form||dirty||lookDirty||!!W||!$('#auth').hidden&&($('#auEmail').value||$('#auPass').value);
@@ -1061,7 +1069,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,a')
  if(d.tx&&t.classList.contains('txm')){const x=tx.find(v=>v.id===d.tx);if(!x)return;actId=x.id;const wd=x.k==='sav'&&x.amount<0;const w=whenTxt(x.ts);
   $('#asT').textContent=(x.k==='sav'?(wd?'سحب من الصندوق':'إيداع في الصندوق'):(x.cat||KN[x.k]))+' · '+nf.format(Math.abs(x.amount));$('#asS').textContent=[x.note,w?w.day+' · '+w.tm:''].filter(Boolean).join(' · ');$('#as').hidden=false;return}
  if(d.tx){const x=tx.find(v=>v.id===d.tx);if(x)openForm({...x,amount:String(Math.abs(x.amount)),wd:x.k==='sav'&&x.amount<0});return}
- if(d.paid){togglePaid(S.y,S.m,d.paid).catch(()=>{});return}
+ if(d.paid){tapPaid(S.y,S.m,d.paid).catch(()=>{});return}
  if(d.ame){const c=calc(S.y,S.m),i=c.items.find(x=>x.id===d.ame);if(!i)return;let v=await editAmt(i.name,i.amount,i.ov?i.base:i.amount,!!i.ov);if(v===undefined||(!i.ov&&v===i.amount))return;if(i.ov&&v===i.base)v=null;const k=K(S.y,S.m);
   paid[k]=paid[k]||{ids:pids(k)};paid[k].amt={...(paid[k].amt||{}),[i.id]:v===null?null:v};render();
   try{await write('paid/'+k,()=>db.doc('paid/'+k).update({amt:{[i.id]:v===null?null:v},ids:pids(k),at:pat(k)}));toast(v===null?(LANG==='en'?'Back to the original amount':'رجع للمبلغ الأصلي'):'تم الحفظ')}catch(_){}return}
@@ -1074,7 +1082,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,a')
   try{if(c<=1){const a=uid();ids.push(a);await write('tx/'+a,()=>db.doc('tx/'+a).set({k:'inc',y,m,amount:v,cat:'استلام جمعية',note:nm,ts,day}))}
    if(c===1){const b=uid();ids.push(b);await write('tx/'+b,()=>db.doc('tx/'+b).set({k:'sav',y,m,amount:v,cat:'',note:nm,ts:ts+1,day}))}
    j.received=true;j.recvTx=ids;await saveJams(list);toast(LANG==='en'?'Payout recorded':'تم تسجيل الاستلام')}catch(_){}render();return}
- if(d.jp){const[y,m,id]=d.jp.split('|');togglePaid(+y,+m,id).catch(()=>{});return}
+ if(d.jp){const[y,m,id]=d.jp.split('|');tapPaid(+y,+m,id).catch(()=>{});return}
  if(t.hasAttribute('data-jrec')){const v=!cfg.jam?.received;write('cfg/main',()=>db.doc('cfg/main').update({jam:{received:v}})).catch(()=>{});return}
  if(d.sy){SVY=d.sy;render();return}
  if(d.f){S.f=d.f;render();return}
@@ -1152,7 +1160,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.id==='fbTx'){fbDraft
  if(kind==='it'){const i=curP().items.find(x=>x.id===a);if(i){i[b]=t.value;if(b==='amount')wasDraw(i,+S.py)}}
  else if(kind==='cap'||kind==='icat'){const c=curP()[kind==='cap'?'caps':'icats'].find(x=>x.id===a);if(c)c[b]=t.value}
  else if(kind==='g')D[a]=t.value;else if(kind==='cu'){D.cur={...(D.cur||{}),code:'OTHER',[a]:t.value}}else if(kind==='o'){D.open=D.open||{};D.open[a]=t.value}else if(kind==='j'){D.jam=D.jam||{};D.jam[a]=t.value}
- if(!dirty){dirty=true;const ae=t;render();requestAnimationFrame(()=>{const n=document.querySelector(`[data-v="${CSS.escape(v)}"]`);if(n){n.focus();try{n.setSelectionRange?.(n.value.length,n.value.length)}catch(_){}}})}});
+ if(!dirty&&t.tagName==='INPUT'){dirty=true;if(!$('#view .savebar'))($('#view .dkw')||$('#view')).insertAdjacentHTML('beforeend',SAVEBAR)}else if(!dirty){dirty=true;render();requestAnimationFrame(()=>{const n=document.querySelector(`[data-v="${CSS.escape(v)}"]`);if(n){n.focus();try{n.setSelectionRange?.(n.value.length,n.value.length)}catch(_){}}})}});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset?.wfr&&D){const i=curP().items.find(x=>x.id===t.dataset.wfr);wasFr.set(t.dataset.wfr,t.value==='all'?'all':+t.value);if(i){wasDraw(i,+S.py);document.querySelector(`[data-wfr="${CSS.escape(i.id)}"]`)?.focus()}return}if(t.dataset?.cpy&&D){const w=t.dataset.cpy,v=t.value;t.value='';cmO=null;if(v)copyFrom(w,v);else render();return}if(t.id==='wCur'&&W){wizRead();render();return}if(t.id==='pCur'){pCurChange(t);return}if(t.hasAttribute&&t.hasAttribute('data-lcat')){S.lc=t.value;render();return}if(t.hasAttribute&&t.hasAttribute('data-ltype')){S.f=t.value;render();return}if(t.hasAttribute&&t.hasAttribute('data-csort')){csort=t.value;try{localStorage.setItem('mz_csort',csort)}catch(_){}render();return}if(t.id==='sAfter'){write('sec/pin',()=>db.doc('sec/pin').update({after:+t.value})).then(()=>toast('تم الحفظ')).catch(()=>{});return}if(t.tagName==='SELECT'&&t.dataset.v)t.dispatchEvent(new Event('input',{bubbles:true}))});
 $('#fm').onsubmit=saveForm;$('#fCancel').onclick=closeForm;
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')closeForm()};
