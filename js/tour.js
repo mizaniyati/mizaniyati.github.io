@@ -75,7 +75,7 @@ S.push({d:5400,t:L('سجّل في ثوانٍ','Add it in seconds'),p:L('اختص
   an.push([`.p${w}`,[{transform:'scale(1)'},{transform:`scale(${w===YOU?1.32:1.16})`,offset:.5},{transform:`scale(${w===YOU?1.22:1})`}],t+930,w===YOU?500:380,'ease-out',1]);
   cs.push(coin(`g${k}`,cx-32,cy-32,64));an.push([`.g${k}`,[{transform:'scale(.3)',opacity:0},{transform:'scale(1)',opacity:1,offset:.28},{transform:'scale(1)',opacity:1,offset:.42,easing:IO},{transform:`translate(${P[w][0]-cx}px,${P[w][1]-cy}px) scale(.5)`,opacity:1,offset:.95},{transform:`translate(${P[w][0]-cx}px,${P[w][1]-cy}px) scale(.4)`,opacity:0}],t+400,620,'linear'])});
  const E=T0+2*TD+950;
- S.push({d:6400,t:L('جمعيتك ودورك فيها','Your savings circle'),p:L('تابع أقساطك، واعرف متى يأتي دورك وكم ستستلم.','Follow your payments, and know when your turn comes and what you receive.'),
+ S.push({d:6400,t:L('جمعيتك ودورك فيها','Your savings circle'),p:L('أضفها مرة واحدة، فتظهر أقساطها مع التزاماتك، وتعرف متى يأتي دورك.','Add it once: its payments join your obligations, and you know when your turn comes.'),
  h:`<svg class="ring" style="left:0;top:23px" width="390" height="390" viewBox="0 0 390 390"><circle cx="195" cy="195" r="148" fill="none" stroke="#ffffff40" stroke-width="2" stroke-dasharray="3 9" stroke-linecap="round"/></svg>${P.map((_,i)=>per(i)).join('')}${cs.join('')}
  <div class="mo" style="left:${cx-60}px;top:${cy-24}px;width:120px;text-align:center;font-size:24px;font-weight:700;line-height:48px;direction:${en?'ltr':'rtl'}"></div>
 
