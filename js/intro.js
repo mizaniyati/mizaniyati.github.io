@@ -69,10 +69,10 @@ function done(){if(st==='idle')return;st='idle';hid.forEach(e=>e.style.visibilit
 function welcome(name,at){card=true;const p=place(),E=en();hi.style.top=p.top+'px';
  hi.firstElementChild.textContent=E?(name?`You’re all set, ${name}`:'You’re all set'):(name?`حسابك جاهز يا ${name}`:'حسابك جاهز');
  hi.lastElementChild.textContent=E?'Five short steps to set it up':'هذه محفظتك، وبقيت خمس خطوات قصيرة';
- const ht=hi.firstElementChild;for(let f=28;f>=18;f-=2){ht.style.fontSize=f+'px';if(ht.scrollWidth<=ht.clientWidth)break}
+ const ht=hi.firstElementChild;for(let f=28;f>=14;f-=2){ht.style.fontSize=f+'px';if(ht.scrollWidth<=ht.clientWidth)break}
  const d=new Date(),k=tk.children;k[0].textContent=E?'Mizaniyati':'ميزانيتي';k[1].textContent=name||(E?'My wallet':'محفظتي');k[2].textContent=E?new Intl.DateTimeFormat('en-US',{month:'short',year:'numeric'}).format(d):`شهر ${d.getMonth()+1} · ${d.getFullYear()}`;
  go.textContent=E?'Start':'ابدأ';
- Object.assign(tk.style,{left:(W-p.cw)/2+'px',top:p.cy+'px',width:p.cw+'px',height:p.ch+'px'});show(hi,tk,go);
+ Object.assign(tk.style,{left:(W-p.cw)/2+'px',top:p.cy+'px',width:p.cw+'px',height:p.ch+'px'});for(let f=31;f>=13;f--){k[1].style.fontSize=f+'px';if(k[1].scrollWidth<=k[1].clientWidth)break}show(hi,tk,go);
  an(hi,[{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],at+60,420,OUT);
  an(tk,[{transform:`translateY(${p.ch*.95}px) scale(.55)`,opacity:0},{transform:`translateY(${p.ch*.8}px) scale(.6)`,opacity:1,offset:.12},{transform:'translateY(-10px) scale(1)',offset:.8},{transform:'none',opacity:1}],at,760,'ease-out');
  an(go,[{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],at+710,360,OUT);

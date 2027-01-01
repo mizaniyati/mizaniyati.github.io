@@ -292,7 +292,7 @@ V.home=()=>{const rv=reviewInfo();const c=calc(S.y,S.m),cp=caps(S.y,S.m),st=savT
  ${(()=>{const ch=chain(S.y,S.m);const bal=ch?ch.bal:c.bal,av=ch?ch.avail:c.net,pool=ch?ch.pool:c.net+c.vexp,r=pool>0?Math.max(0,Math.min(1,av/pool)):0;const[ny,nm]=nextYM(S.y,S.m);
  const crr=!ch?'':ch.carry>0?` + ${N(ch.carry)} <span>مُدوَّرة</span>`:ch.carry<0?` − ${N(-ch.carry)} <span>عجز من الشهر السابق</span>`:'';
  const src=!ch?'':ch.md==='free'?[ch.first?`<span>رصيد البداية</span> ${N(openInfo().amt)}`:ch.carry<0?`<span>عجز من الشهر السابق</span> ${N(-ch.carry)}`:`${N(ch.carry)} <span>مُدوَّرة</span>`,ch.fin>0?` + ${N(ch.fin)} <span>دخل ثابت مستلم</span>`:'',ch.fx>0?` − ${N(ch.fx)} <span>التزامات هذا الشهر</span>`:''].join(''):ch.pa==='end'?srcLive(ch):ch.first?`<span>رصيد البداية</span> ${N(openInfo()?.amt||0)}`:ch.pa==='start'?`${N(ch.fromSal)} <span>${ch.est?'متوقعة من راتب هذا الشهر':'من راتب هذا الشهر'}</span>${crr}`:'';
- return `${myName()?`<p class="hi" data-notr>${(h=>LANG==='en'?(h<12?'Good morning':h<18?'Good afternoon':'Good evening'):(h<12?'صباح الخير':'مساء الخير'))(new Date().getHours())}${LANG==='en'?', ':'، '}${esc(myName().split(/\s+/)[0])}</p>`:''}<section class="hero"><svg class="wmk" viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="40" width="88" height="56" rx="12"/><path d="M104 54H82a13 13 0 0 0 0 26h22"/><circle cx="84" cy="67" r="3" fill="currentColor"/><path d="M28 40l40-9a5 5 0 0 1 6 4l1 5"/><path d="M60 33l24 2a5 5 0 0 1 5 5v0"/></g></svg><div class="hrow"><div class="hmain"><p class="lbl">الرصيد الحالي</p><p class="big ${bal<0?'neg':''}"><span id="hBal">${N(bal)}</span>${cuH()}</p></div><div class="hring" style="--p:${Math.round(r*100)}" aria-hidden="true"><span><b class="num">${Math.round(r*100)}%</b><small>متاح</small></span></div></div>${ch&&ch.reserve>0?(Math.min(ch.reserve,bal)>0?`<p class="rsv" id="hRsv">منها ${N(Math.min(ch.reserve,bal))} <span>محجوزة لالتزامات هذا الشهر</span></p>`:''):''}
+ return `${myName()?`<p class="hi" data-notr>${(h=>LANG==='en'?(h<12?'Good morning':h<18?'Good afternoon':'Good evening'):(h<12?'صباح الخير':'مساء الخير'))(new Date().getHours())}${LANG==='en'?', ':'، '}${esc(firstName(myName()))}</p>`:''}<section class="hero"><svg class="wmk" viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="40" width="88" height="56" rx="12"/><path d="M104 54H82a13 13 0 0 0 0 26h22"/><circle cx="84" cy="67" r="3" fill="currentColor"/><path d="M28 40l40-9a5 5 0 0 1 6 4l1 5"/><path d="M60 33l24 2a5 5 0 0 1 5 5v0"/></g></svg><div class="hrow"><div class="hmain"><p class="lbl">الرصيد الحالي</p><p class="big ${bal<0?'neg':''}"><span id="hBal">${N(bal)}</span>${cuH()}</p></div><div class="hring" style="--p:${Math.round(r*100)}" aria-hidden="true"><span><b class="num">${Math.round(r*100)}%</b><small>متاح</small></span></div></div>${ch&&ch.reserve>0?(Math.min(ch.reserve,bal)>0?`<p class="rsv" id="hRsv">منها ${N(Math.min(ch.reserve,bal))} <span>محجوزة لالتزامات هذا الشهر</span></p>`:''):''}
  <div class="kp k1"><div class="kav"><div class="kr"><small>المتاح للصرف</small><span><b id="hAvail" class="${av<0?'ng':''}">${N(av)}</b><small class="of"> من ${N(pool)}</small></span></div><div class="kb"><i style="width:${r*100}%"></i></div>${src?`<small class="ks" id="hSrc">${src}</small>`:''}</div>`})()}</div>
  <div class="qa"><button data-add="exp">+ مصروف</button><button data-add="inc">+ دخل</button><button data-add="sav">+ ادخار</button></div></section>
  ${rv?'':tipHTML('home')}<div class="lrows tl3">${(()=>{const ex=c.items.filter(i=>i.type==='exp'),inn=c.items.filter(i=>i.type!=='exp'),P=L=>L.filter(i=>c.pd.has(i.id)),en=LANG==='en';
@@ -993,6 +993,7 @@ $('#auF').onsubmit=async e=>{e.preventDefault();if(!auth){$('#auMsg').textConten
    try{await sendVer()}catch(_){}render()}
   else{await (auth.languageCode=LANG,F.sendPasswordResetEmail)(auth,em,{url:location.origin+location.pathname+'?rl='+LANG,handleCodeInApp:true});msg.className='ok';msg.textContent='أرسلنا رابط الاسترجاع إلى بريدك. افحص البريد غير المرغوب أيضاً.'}
  }catch(x){msg.textContent=AUERR[x?.code]||'حدث خطأ. أعد المحاولة.'}finally{go.disabled=false;signing=false}};
+function firstName(n){const w=String(n||'').trim().split(/\s+/),a=(w[0]||'').replace(/[أإآ]/g,'ا'),b=w[1]||'';return b&&(/^(عبد|ابو|ام|ابن|بنت|ال|abu|abo|abd|abdul|abdel|umm|um|bin|al|el)$/i.test(a)||/^(الدين|الله|الاسلام|الإسلام|الحق|eddin|aldin|al-din|allah)$/i.test(b))?w[0]+' '+b:w[0]||''}
 function myName(){const n=cfg?.names||{};return n[LANG]||n[LANG==='en'?'ar':'en']||user?.displayName||''}
 
 let RP=null;
@@ -1035,7 +1036,7 @@ async function npSubmit(){const p=$('#auPass').value,p2=$('#auPass2').value;$('#
 
 async function clearLocal(){try{await F.terminate(fs);await F.clearIndexedDbPersistence(fs)}catch(_){}}
 
-const BUILD='20270101071646';
+const BUILD='20270101133647';
 let updShown=false;
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).build;if(!v||v===BUILD)return;
  const busy=!!window.MZT?.on||!!form||dirty||lookDirty||!!W||!$('#auth').hidden&&($('#auEmail').value||$('#auPass').value);
@@ -1263,7 +1264,7 @@ function introOpen(){if(cfg&&!locked&&S.route==='home'&&$('#auth').hidden&&!form
 /* data is ready: PIN first, welcome card once for a new account, otherwise straight in */
 function introGo(){if(err){earlyEnd();return bootDone()}lkMark();if(!(sec&&locked))earlyEnd();
  if(sec&&locked){if(window.MZI)MZI.hold();else bootDone();return}
- if(!cfg&&user?.emailVerified){const k='mz_wel_'+user.uid;let was=true;try{was=!!localStorage.getItem(k);localStorage.setItem(k,'1')}catch(_){}if(!was)return bootDone({name:String(myName()||'').trim().split(/\s+/)[0].slice(0,18)})}
+ if(!cfg&&user?.emailVerified){const k='mz_wel_'+user.uid;let was=true;try{was=!!localStorage.getItem(k);localStorage.setItem(k,'1')}catch(_){}if(!was)return bootDone({name:firstName(myName()).slice(0,24)})}
  bootDone()}
 /* reloads made by the site itself open without the animation */
 function reloadQ(){try{sessionStorage.setItem('mz_noi','1')}catch(_){}location.reload()}
